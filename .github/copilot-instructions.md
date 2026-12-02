@@ -8,6 +8,7 @@ This is a simple web application designed to help two users track their expenses
 * Write clean, maintainable, object-oriented code
 * Keep files and folder names descriptive and meaningful
 * The backend and frontend should be separated into different projects within the duo-due solution
+* The UI shows a SemVer style version number in the footer, which comes from the backend and is updated manually
 
 ## Technology stack
 
