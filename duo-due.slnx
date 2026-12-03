@@ -13,4 +13,15 @@
   <Folder Name="/Solution Items/">
     <File Path=".mcp.json" />
   </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/DuoDue.Api/DuoDue.Api.csproj" />
+    <Project Path="src/DuoDue.Application/DuoDue.Application.csproj" />
+    <Project Path="src/DuoDue.Client/DuoDue.Client.csproj" />
+    <Project Path="src/DuoDue.Domain/DuoDue.Domain.csproj" />
+    <Project Path="src/DuoDue.Infrastructure/DuoDue.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DuoDue.Api.IntegrationTests/DuoDue.Api.IntegrationTests.csproj" />
+    <Project Path="tests/DuoDue.Domain.UnitTests/DuoDue.Domain.UnitTests.csproj" />
+  </Folder>
 </Solution>
