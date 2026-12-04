@@ -12,6 +12,8 @@ dotnet build duo-due.slnx
 dotnet test duo-due.slnx
 ```
 
+The Blazor client restores its pinned frontend libraries from `src/DuoDue.Client/libman.json` during the build. Restored files are ignored by Git and need not be committed.
+
 Run the API and Blazor WebAssembly client in separate terminals:
 
 ```sh
