@@ -55,3 +55,14 @@ As a user, I want to see the list of expenses so I can track the history of expe
 * Expenses are ordered by date, with the most recent expense shown first
 * The date and time format used is "DD/MM/YY HH:mm"
 * The expenses lists also show a line for settlements with the following fields: date, time, the text "Effro paid Seb" or "Seb paid Effro" in the description and the amount settled
+
+### Use case 5: Edit and delete expenses
+
+### Summary
+
+As a user, I want to be able to edit or remove expenses from the list so I can correct mistakes or remove outdated entries.
+
+#### Acceptance criteria
+
+* The user can edit an expense by clicking an "Edit" icon next to the expense in the list
+* The user can delete an expense by clicking a "Delete" icon next to the expense in the list
