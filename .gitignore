@@ -28,6 +28,7 @@ bld/
 project.lock.json
 project.fragment.lock.json
 artifacts/
+*.csproj.user
 
 # LibMan dependencies restored into the Blazor client
 /src/DuoDue.Client/wwwroot/lib/
