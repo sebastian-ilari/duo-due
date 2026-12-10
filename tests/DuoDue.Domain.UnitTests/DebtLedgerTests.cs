@@ -112,21 +112,12 @@ public sealed class DebtLedgerTests
     }
 
     [TestMethod]
-    public void Expense_RejectsNullDescription()
+    [DataRow(null)]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Expense_RejectsMissingDescription(string? description)
     {
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense(null!, 1m, Participant.Effro, RecordedAt));
-    }
-
-    [TestMethod]
-    public void Expense_RejectsEmptyDescription()
-    {
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense("", 1m, Participant.Effro, RecordedAt));
-    }
-
-    [TestMethod]
-    public void Expense_RejectsWhitespaceDescription()
-    {
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense("   ", 1m, Participant.Effro, RecordedAt));
+        Assert.ThrowsExactly<ArgumentException>(() => new Expense(description!, 1m, Participant.Effro, RecordedAt));
     }
 
     [TestMethod]
