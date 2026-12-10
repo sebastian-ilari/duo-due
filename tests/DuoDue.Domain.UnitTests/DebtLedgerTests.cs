@@ -26,6 +26,28 @@ public sealed class DebtLedgerTests
     }
 
     [TestMethod]
+    public void RecordExpenses_WhenSameParticipantPaysMultipleTimes_AggregatesTheDebt()
+    {
+        var ledger = new DebtLedger();
+
+        ledger.RecordExpense("Groceries", 12.50m, Participant.Effro, RecordedAt);
+        ledger.RecordExpense("Utilities", 7.50m, Participant.Effro, RecordedAt);
+
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 20m);
+    }
+
+    [TestMethod]
+    public void RecordExpenses_WhenBothParticipantsPay_CalculatesNetDebt()
+    {
+        var ledger = new DebtLedger();
+
+        ledger.RecordExpense("Groceries", 20m, Participant.Effro, RecordedAt);
+        ledger.RecordExpense("Utilities", 8m, Participant.Seb, RecordedAt);
+
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 12m);
+    }
+
+    [TestMethod]
     public void RecordExpenses_WithEqualAmountsAndOppositePayers_ReportsNoDebt()
     {
         var ledger = new DebtLedger();
@@ -89,13 +111,22 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
     }
 
-    [DataTestMethod]
-    [DataRow(null)]
-    [DataRow("")]
-    [DataRow("   ")]
-    public void Expense_RejectsMissingDescription(string? description)
+    [TestMethod]
+    public void Expense_RejectsNullDescription()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense(description!, 1m, Participant.Effro, RecordedAt));
+        Assert.ThrowsExactly<ArgumentException>(() => new Expense(null!, 1m, Participant.Effro, RecordedAt));
+    }
+
+    [TestMethod]
+    public void Expense_RejectsEmptyDescription()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() => new Expense("", 1m, Participant.Effro, RecordedAt));
+    }
+
+    [TestMethod]
+    public void Expense_RejectsWhitespaceDescription()
+    {
+        Assert.ThrowsExactly<ArgumentException>(() => new Expense("   ", 1m, Participant.Effro, RecordedAt));
     }
 
     [TestMethod]
