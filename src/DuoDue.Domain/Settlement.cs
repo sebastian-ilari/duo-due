@@ -2,7 +2,7 @@ namespace DuoDue.Domain;
 
 public sealed record Settlement : LedgerEntry
 {
-    public Settlement(Participant paidBy, Participant paidTo, decimal amount, DateTimeOffset recordedAt)
+    public Settlement(Participant paidBy, Participant paidTo, decimal amount, DateTime recordedAt)
         : base(recordedAt)
     {
         ParticipantValidation.EnsureDefined(paidBy, nameof(paidBy));
