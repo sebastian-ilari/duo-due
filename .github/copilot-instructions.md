@@ -18,10 +18,13 @@ Before implementing new features or workflows, read `.github/docs/use-cases.md` 
 
 Whenever you are asked to implement a feature, fix a bug, or modify code:
 
-1. Before making any file edits, create and switch to a new descriptive Git branch (e.g., `feature/short-description` or `fix/short-description`) from the latest `main` branch.
-2. After applying and verifying the code changes, stage and commit all changes with a clear conventional commit message.
-3. Push the new branch to `origin`.
-4. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes.
+1. Assign the GitHub issue to yourself and move it to "In Progress" state.
+2. Before making any file edits, create and switch to a new descriptive Git branch (e.g., `feature/short-description` or `fix/short-description`) from the latest `main` branch.
+3. After applying and verifying the code changes, stage and commit all changes with a clear conventional commit message.
+4. Push the new branch to `origin`.
+5. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes.
+6. Tick the Acceptance criteria items in the GitHub issue's Description.
+7. Move the GitHub issue to "In review" state.
 
 ## Technology stack
 
