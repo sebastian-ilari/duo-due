@@ -23,7 +23,7 @@ public sealed class PostgresDebtLedgerRepositoryTests
         previousAspNetCoreEnvironment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
         previousDotnetEnvironment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
 
-        var container = new PostgreSqlBuilder().Build();
+        var container = new PostgreSqlBuilder("postgres:19.0").Build();
         postgres = container;
         await container.StartAsync();
 
