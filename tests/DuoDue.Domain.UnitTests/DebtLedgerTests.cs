@@ -3,7 +3,7 @@ namespace DuoDue.Domain.UnitTests;
 [TestClass]
 public sealed class DebtLedgerTests
 {
-    private static readonly DateTimeOffset RecordedAt = new(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTime RecordedAt = new(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
 
     [TestMethod]
     public void RecordExpense_WhenEffroPays_ReportsSebOwesEffro()

@@ -43,7 +43,7 @@ public sealed class DebtLedger
         _ => null
     };
 
-    public Expense RecordExpense(string description, decimal amount, Participant paidBy, DateTimeOffset recordedAt)
+    public Expense RecordExpense(string description, decimal amount, Participant paidBy, DateTime recordedAt)
     {
         var expense = new Expense(description, amount, paidBy, recordedAt);
         var updatedBalance = paidBy == Participant.Effro ? balance + amount : balance - amount;
@@ -54,7 +54,7 @@ public sealed class DebtLedger
         return expense;
     }
 
-    public Settlement RecordSettlement(Participant paidBy, Participant paidTo, decimal amount, DateTimeOffset recordedAt)
+    public Settlement RecordSettlement(Participant paidBy, Participant paidTo, decimal amount, DateTime recordedAt)
     {
         var settlement = new Settlement(paidBy, paidTo, amount, recordedAt);
         var updatedBalance = paidTo == Participant.Effro ? balance - amount : balance + amount;

@@ -2,12 +2,12 @@ namespace DuoDue.Domain;
 
 public abstract record LedgerEntry
 {
-    protected LedgerEntry(DateTimeOffset recordedAt)
+    protected LedgerEntry(DateTime recordedAt)
     {
         RecordedAt = recordedAt;
     }
 
-    public DateTimeOffset RecordedAt { get; }
+    public DateTime RecordedAt { get; }
 }
 
 internal static class AmountValidation
