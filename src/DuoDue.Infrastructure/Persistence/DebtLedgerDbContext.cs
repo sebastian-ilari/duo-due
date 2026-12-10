@@ -40,7 +40,6 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
                 table.HasCheckConstraint(
                     "ck_debt_ledger_entry_participants",
                     "(\"PaidBy\" IN (0, 1)) AND (\"PaidTo\" IS NULL OR (\"PaidTo\" IN (0, 1) AND \"PaidTo\" <> \"PaidBy\"))");
-                table.HasCheckConstraint("ck_debt_ledger_entry_recorded_offset", "\"RecordedAtOffsetMinutes\" BETWEEN -840 AND 840");
                 table.HasCheckConstraint(
                     "ck_debt_ledger_entry_shape",
                     "(\"EntryType\" = 'Expense' AND \"Description\" IS NOT NULL AND \"PaidTo\" IS NULL) OR " +
@@ -80,9 +79,7 @@ internal sealed class PersistedLedgerEntry
 
     public string EntryType { get; set; } = string.Empty;
 
-    public DateTime RecordedAtUtc { get; set; }
-
-    public short RecordedAtOffsetMinutes { get; set; }
+    public DateTimeOffset RecordedAt { get; set; }
 
     public string? Description { get; set; }
 

@@ -82,13 +82,14 @@ public sealed class PostgresDebtLedgerRepositoryTests
             Assert.AreEqual("Groceries", expense.Description);
             Assert.AreEqual(Participant.Effro, expense.PaidBy);
             Assert.AreEqual(recordedAt, expense.RecordedAt);
-            Assert.AreEqual(recordedAt.Offset, expense.RecordedAt.Offset);
+            Assert.AreEqual(TimeSpan.Zero, expense.RecordedAt.Offset);
 
             var settlement = (Settlement)restoredLedger.Entries[1];
             Assert.AreEqual(Participant.Seb, settlement.PaidBy);
             Assert.AreEqual(Participant.Effro, settlement.PaidTo);
             Assert.AreEqual(7.25m, settlement.Amount);
             Assert.AreEqual(recordedAt.AddHours(1), settlement.RecordedAt);
+            Assert.AreEqual(TimeSpan.Zero, settlement.RecordedAt.Offset);
 
             restoredLedger.RecordExpense("Coffee", 2.75m, Participant.Seb, recordedAt.AddHours(2));
             await repository.SaveAsync(restoredLedger);

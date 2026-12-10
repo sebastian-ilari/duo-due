@@ -38,8 +38,7 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     LedgerId = table.Column<int>(type: "integer", nullable: false),
                     Position = table.Column<int>(type: "integer", nullable: false),
                     EntryType = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    RecordedAtUtc = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    RecordedAtOffsetMinutes = table.Column<short>(type: "smallint", nullable: false),
+                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
                     Description = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     PaidBy = table.Column<short>(type: "smallint", nullable: false),
@@ -50,7 +49,6 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     table.PrimaryKey("PK_debt_ledger_entry", x => x.Id);
                     table.CheckConstraint("ck_debt_ledger_entry_amount", "\"Amount\" > 0");
                     table.CheckConstraint("ck_debt_ledger_entry_participants", "(\"PaidBy\" IN (0, 1)) AND (\"PaidTo\" IS NULL OR (\"PaidTo\" IN (0, 1) AND \"PaidTo\" <> \"PaidBy\"))");
-                    table.CheckConstraint("ck_debt_ledger_entry_recorded_offset", "\"RecordedAtOffsetMinutes\" BETWEEN -840 AND 840");
                     table.CheckConstraint("ck_debt_ledger_entry_shape", "(\"EntryType\" = 'Expense' AND \"Description\" IS NOT NULL AND \"PaidTo\" IS NULL) OR (\"EntryType\" = 'Settlement' AND \"Description\" IS NULL AND \"PaidTo\" IS NOT NULL)");
                     table.CheckConstraint("ck_debt_ledger_entry_type", "\"EntryType\" IN ('Expense', 'Settlement')");
                     table.ForeignKey(

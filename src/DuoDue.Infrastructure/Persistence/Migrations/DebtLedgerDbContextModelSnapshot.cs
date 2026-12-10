@@ -83,10 +83,7 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
-                    b.Property<short>("RecordedAtOffsetMinutes")
-                        .HasColumnType("smallint");
-
-                    b.Property<DateTime>("RecordedAtUtc")
+                    b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
@@ -99,8 +96,6 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("ck_debt_ledger_entry_amount", "\"Amount\" > 0");
 
                             t.HasCheckConstraint("ck_debt_ledger_entry_participants", "(\"PaidBy\" IN (0, 1)) AND (\"PaidTo\" IS NULL OR (\"PaidTo\" IN (0, 1) AND \"PaidTo\" <> \"PaidBy\"))");
-
-                            t.HasCheckConstraint("ck_debt_ledger_entry_recorded_offset", "\"RecordedAtOffsetMinutes\" BETWEEN -840 AND 840");
 
                             t.HasCheckConstraint("ck_debt_ledger_entry_shape", "(\"EntryType\" = 'Expense' AND \"Description\" IS NOT NULL AND \"PaidTo\" IS NULL) OR (\"EntryType\" = 'Settlement' AND \"Description\" IS NULL AND \"PaidTo\" IS NOT NULL)");
 
