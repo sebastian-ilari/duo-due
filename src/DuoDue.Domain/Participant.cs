@@ -1,6 +1,6 @@
 namespace DuoDue.Domain;
 
-public enum Participant
+public enum Participant : byte
 {
     Effro,
     Seb

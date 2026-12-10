@@ -18,8 +18,8 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                 {
                     Id = table.Column<int>(type: "integer", nullable: false)
                         .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                    CurrentDebtOwedBy = table.Column<int>(type: "integer", nullable: true),
-                    CurrentDebtOwedTo = table.Column<int>(type: "integer", nullable: true),
+                    CurrentDebtOwedBy = table.Column<short>(type: "smallint", nullable: true),
+                    CurrentDebtOwedTo = table.Column<short>(type: "smallint", nullable: true),
                     CurrentDebtAmount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true)
                 },
                 constraints: table =>
@@ -42,8 +42,8 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     RecordedAtOffsetMinutes = table.Column<short>(type: "smallint", nullable: false),
                     Description = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
-                    PaidBy = table.Column<int>(type: "integer", nullable: false),
-                    PaidTo = table.Column<int>(type: "integer", nullable: true)
+                    PaidBy = table.Column<short>(type: "smallint", nullable: false),
+                    PaidTo = table.Column<short>(type: "smallint", nullable: true)
                 },
                 constraints: table =>
                 {

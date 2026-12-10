@@ -14,10 +14,6 @@ if (app.Environment.IsDevelopment())
     await using var scope = app.Services.CreateAsyncScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<DebtLedgerDbContext>();
     await dbContext.Database.MigrateAsync();
-}
-
-if (app.Environment.IsDevelopment())
-{
     app.MapOpenApi();
 }
 

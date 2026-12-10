@@ -22,6 +22,8 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
                     "(\"CurrentDebtOwedBy\" IS NOT NULL AND \"CurrentDebtOwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"CurrentDebtOwedBy\" <> \"CurrentDebtOwedTo\")");
             });
             entity.HasKey(ledger => ledger.Id);
+            entity.Property(ledger => ledger.CurrentDebtOwedBy).HasConversion<short>().HasColumnType("smallint");
+            entity.Property(ledger => ledger.CurrentDebtOwedTo).HasConversion<short>().HasColumnType("smallint");
             entity.Property(ledger => ledger.CurrentDebtAmount).HasPrecision(18, 2);
             entity.HasMany(ledger => ledger.Entries)
                 .WithOne()
@@ -48,6 +50,8 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
             entity.Property(entry => entry.Amount).HasPrecision(18, 2);
             entity.Property(entry => entry.Description).HasMaxLength(50);
             entity.Property(entry => entry.EntryType).HasMaxLength(16);
+            entity.Property(entry => entry.PaidBy).HasConversion<short>().HasColumnType("smallint");
+            entity.Property(entry => entry.PaidTo).HasConversion<short>().HasColumnType("smallint");
             entity.HasIndex(entry => new { entry.LedgerId, entry.Position }).IsUnique();
         });
     }

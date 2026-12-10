@@ -34,11 +34,11 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
-                    b.Property<int?>("CurrentDebtOwedBy")
-                        .HasColumnType("integer");
+                    b.Property<short?>("CurrentDebtOwedBy")
+                        .HasColumnType("smallint");
 
-                    b.Property<int?>("CurrentDebtOwedTo")
-                        .HasColumnType("integer");
+                    b.Property<short?>("CurrentDebtOwedTo")
+                        .HasColumnType("smallint");
 
                     b.HasKey("Id");
 
@@ -74,11 +74,11 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     b.Property<int>("LedgerId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("PaidBy")
-                        .HasColumnType("integer");
+                    b.Property<short>("PaidBy")
+                        .HasColumnType("smallint");
 
-                    b.Property<int?>("PaidTo")
-                        .HasColumnType("integer");
+                    b.Property<short?>("PaidTo")
+                        .HasColumnType("smallint");
 
                     b.Property<int>("Position")
                         .HasColumnType("integer");

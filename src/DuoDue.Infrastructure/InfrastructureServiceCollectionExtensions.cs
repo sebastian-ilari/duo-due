@@ -1,4 +1,4 @@
-using DuoDue.Application;
+using DuoDue.Application.Interfaces;
 using DuoDue.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
