@@ -83,6 +83,7 @@ public sealed class PostgresDebtLedgerRepositoryTests
             Assert.AreEqual(Participant.Effro, expense.PaidBy);
             Assert.AreEqual(recordedAt, expense.RecordedAt);
             Assert.AreEqual(TimeSpan.Zero, expense.RecordedAt.Offset);
+            Assert.AreEqual(DateTimeKind.Utc, expense.RecordedAt.UtcDateTime.Kind);
 
             var settlement = (Settlement)restoredLedger.Entries[1];
             Assert.AreEqual(Participant.Seb, settlement.PaidBy);
@@ -90,6 +91,7 @@ public sealed class PostgresDebtLedgerRepositoryTests
             Assert.AreEqual(7.25m, settlement.Amount);
             Assert.AreEqual(recordedAt.AddHours(1), settlement.RecordedAt);
             Assert.AreEqual(TimeSpan.Zero, settlement.RecordedAt.Offset);
+            Assert.AreEqual(DateTimeKind.Utc, settlement.RecordedAt.UtcDateTime.Kind);
 
             restoredLedger.RecordExpense("Coffee", 2.75m, Participant.Seb, recordedAt.AddHours(2));
             await repository.SaveAsync(restoredLedger);

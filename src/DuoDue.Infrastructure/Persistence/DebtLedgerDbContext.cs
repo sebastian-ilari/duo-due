@@ -79,7 +79,7 @@ internal sealed class PersistedLedgerEntry
 
     public string EntryType { get; set; } = string.Empty;
 
-    public DateTimeOffset RecordedAt { get; set; }
+    public DateTime RecordedAt { get; set; }
 
     public string? Description { get; set; }
 

@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace DuoDue.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(DebtLedgerDbContext))]
-    [Migration("20261210120544_InitialPostgresPersistence")]
+    [Migration("20261210121311_InitialPostgresPersistence")]
     partial class InitialPostgresPersistence
     {
         /// <inheritdoc />
@@ -86,7 +86,7 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     b.Property<int>("Position")
                         .HasColumnType("integer");
 
-                    b.Property<DateTimeOffset>("RecordedAt")
+                    b.Property<DateTime>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");

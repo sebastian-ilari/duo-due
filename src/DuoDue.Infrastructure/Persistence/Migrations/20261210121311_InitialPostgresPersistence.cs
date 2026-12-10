@@ -38,7 +38,7 @@ namespace DuoDue.Infrastructure.Persistence.Migrations
                     LedgerId = table.Column<int>(type: "integer", nullable: false),
                     Position = table.Column<int>(type: "integer", nullable: false),
                     EntryType = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false),
+                    RecordedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     Description = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: false),
                     PaidBy = table.Column<short>(type: "smallint", nullable: false),

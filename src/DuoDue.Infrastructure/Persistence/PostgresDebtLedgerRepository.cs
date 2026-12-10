@@ -79,12 +79,14 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
 
     private static LedgerEntry ToDomainEntry(PersistedLedgerEntry entry)
     {
+        var recordedAt = new DateTimeOffset(DateTime.SpecifyKind(entry.RecordedAt, DateTimeKind.Utc));
+
         return entry.EntryType switch
         {
             "Expense" when entry.Description is not null && entry.PaidTo is null =>
-                new Expense(entry.Description, entry.Amount, entry.PaidBy, entry.RecordedAt),
+                new Expense(entry.Description, entry.Amount, entry.PaidBy, recordedAt),
             "Settlement" when entry.Description is null && entry.PaidTo is { } paidTo =>
-                new Settlement(entry.PaidBy, paidTo, entry.Amount, entry.RecordedAt),
+                new Settlement(entry.PaidBy, paidTo, entry.Amount, recordedAt),
             _ => throw new InvalidOperationException($"The persisted ledger entry '{entry.Id}' has an invalid shape.")
         };
     }
@@ -102,7 +104,7 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         {
             LedgerId = LedgerId,
             Position = position,
-            RecordedAt = entry.RecordedAt.ToUniversalTime()
+            RecordedAt = entry.RecordedAt.UtcDateTime
         };
 
         switch (entry)
