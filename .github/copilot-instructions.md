@@ -10,6 +10,15 @@ This is a simple web application designed to help two users track their expenses
 * The backend and frontend should be separated into different projects within the duo-due solution
 * The UI shows a SemVer style version number in the footer, which comes from the backend and is updated manually
 
+## Git & Pull Request Workflow
+
+Whenever you are asked to implement a feature, fix a bug, or modify code:
+
+1. Before making any file edits, create and switch to a new descriptive Git branch (e.g., `feature/short-description` or `fix/short-description`) from the latest `main` branch.
+2. After applying and verifying the code changes, stage and commit all changes with a clear conventional commit message.
+3. Push the new branch to `origin`.
+4. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes.
+
 ## Technology stack
 
 * Backend: C# .NET Core
