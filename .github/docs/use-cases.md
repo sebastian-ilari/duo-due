@@ -4,6 +4,10 @@
 
 Small website to track expenses and debts between two users (Effro and Seb). This allows users to view their current debt towards the other user, add expenses and settle the current debt.
 
+## Debt accounting
+
+The full amount of an expense is owed to the participant who paid it. A settlement records the payer and recipient and adjusts the balance by that payment. The ledger retains its entry history and running debt snapshot, so a loaded ledger can continue updating without recalculating debt from its history.
+
 ### Use case 1: Add an expense
 
 #### Summary
