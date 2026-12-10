@@ -21,6 +21,7 @@
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".mcp.json" />
+    <File Path="README.md" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/DuoDue.Api/DuoDue.Api.csproj" />
