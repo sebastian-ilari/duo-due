@@ -10,6 +10,10 @@ This is a simple web application designed to help two users track their expenses
 * The backend and frontend should be separated into different projects within the duo-due solution
 * The UI shows a SemVer style version number in the footer, which comes from the backend and is updated manually
 
+## Project Documentation
+
+Before implementing new features or workflows, read `.github/docs/use-cases.md` to ensure all requirements and edge cases are met.
+
 ## Git & Pull Request Workflow
 
 Whenever you are asked to implement a feature, fix a bug, or modify code:
