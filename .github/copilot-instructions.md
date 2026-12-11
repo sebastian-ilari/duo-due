@@ -22,7 +22,7 @@ Whenever you are asked to implement a feature, fix a bug, or modify code:
 2. Before editing files, fetch the latest main from origin, create a descriptive branch from origin/main, and switch the local working copy to it. Verify the new branch is checked out before proceeding (for example: git fetch origin main followed by git switch -c feature/short-description origin/main).
 3. After applying and verifying the code changes, stage and commit all changes with a clear conventional commit message.
 4. Push the new branch to `origin`.
-5. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes.
+5. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes and assign it to yourself.
 6. Tick the Acceptance criteria items in the GitHub issue's Description.
 7. Move the GitHub issue to "In review" state.
 
