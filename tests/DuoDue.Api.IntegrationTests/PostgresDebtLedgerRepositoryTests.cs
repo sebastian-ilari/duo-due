@@ -103,6 +103,38 @@ public sealed class PostgresDebtLedgerRepositoryTests
         }
     }
 
+    [TestMethod]
+    public async Task LoadAsync_OrdersEntriesByRecordedAtDescendingAndKeepsEqualTimestampsInInsertionOrder()
+    {
+        var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
+        LedgerEntry[] entries =
+        [
+            new Expense("First", 1m, Participant.Effro, recordedAt),
+            new Expense("Second", 1m, Participant.Effro, recordedAt.AddHours(1)),
+            new Expense("Newest", 1m, Participant.Effro, recordedAt.AddHours(2)),
+            new Expense("Second tie", 1m, Participant.Effro, recordedAt.AddHours(1))
+        ];
+        var ledger = new DebtLedger(entries, null);
+
+        await using (var application = new WebApplicationFactory<Program>())
+        {
+            await using var scope = application.Services.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
+            await repository.SaveAsync(ledger);
+        }
+
+        await using (var application = new WebApplicationFactory<Program>())
+        {
+            await using var scope = application.Services.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
+            var restoredLedger = await repository.LoadAsync();
+
+            CollectionAssert.AreEqual(
+                new[] { entries[2].Id, entries[1].Id, entries[3].Id, entries[0].Id },
+                restoredLedger.Entries.Select(entry => entry.Id).ToArray());
+        }
+    }
+
     private static void AssertDebt(Debt? actual, Participant owedBy, Participant owedTo, decimal amount)
     {
         Assert.IsNotNull(actual);

@@ -21,7 +21,8 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         }
 
         var entries = storedLedger.Entries
-            .OrderBy(entry => entry.Position)
+            .OrderByDescending(entry => entry.RecordedAt)
+            .ThenBy(entry => entry.Id)
             .Select(ToDomainEntry)
             .ToList();
 
@@ -52,7 +53,7 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         }
 
         SetCurrentDebt(storedLedger, ledger.CurrentDebt);
-        dbContext.Entries.AddRange(ledger.Entries.Select((entry, position) => ToPersistedEntry(entry, position)));
+        dbContext.Entries.AddRange(ledger.Entries.Select(ToPersistedEntry));
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -96,12 +97,11 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         storedLedger.CurrentDebtAmount = debt?.Amount;
     }
 
-    private static PersistedLedgerEntry ToPersistedEntry(LedgerEntry entry, int position)
+    private static PersistedLedgerEntry ToPersistedEntry(LedgerEntry entry)
     {
         var persistedEntry = new PersistedLedgerEntry
         {
             LedgerId = LedgerId,
-            Position = position,
             EntryId = entry.Id,
             RecordedAt = entry.RecordedAt
         };
