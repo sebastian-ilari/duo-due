@@ -4,7 +4,7 @@ A small web application to track shared expenses and debts.
 
 ## Developer workflow
 
-Prerequisite: the .NET 10 SDK.
+Prerequisite: the .NET 11 SDK.
 
 ```sh
 dotnet restore duo-due.slnx
