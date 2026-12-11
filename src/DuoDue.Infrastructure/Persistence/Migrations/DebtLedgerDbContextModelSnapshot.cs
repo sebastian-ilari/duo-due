@@ -16,7 +16,7 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211093400_AddStableLedgerEntryIds";
+    public override string LastMigrationId => "20261211182222_RemoveLedgerEntryPosition";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -88,9 +88,6 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
                 b.Property<short?>("PaidTo")
                     .HasColumnType("smallint");
 
-                b.Property<int>("Position")
-                    .HasColumnType("integer");
-
                 b.Property<DateTime>("RecordedAt")
                     .HasColumnType("timestamp with time zone");
 
@@ -99,8 +96,7 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EntryId")
                     .IsUnique();
 
-                b.HasIndex("LedgerId", "Position")
-                    .IsUnique();
+                b.HasIndex("LedgerId");
 
                 b.ToTable("debt_ledger_entry", t =>
                     {
