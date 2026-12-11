@@ -1,6 +1,35 @@
 @DuoDue.Api_HostAddress = http://localhost:5081
+@ExpenseId = 00000000-0000-0000-0000-000000000001
 
 GET {{DuoDue.Api_HostAddress}}/api/ledger
 Accept: application/json
 
 ###
+
+POST {{DuoDue.Api_HostAddress}}/api/expenses
+Content-Type: application/json
+
+{
+  "description": "Groceries",
+  "amount": 12.50,
+  "paidBy": "Effro"
+}
+
+###
+
+PUT {{DuoDue.Api_HostAddress}}/api/expenses/{{ExpenseId}}
+Content-Type: application/json
+
+{
+  "description": "Groceries updated",
+  "amount": 15.00,
+  "paidBy": "Effro"
+}
+
+###
+
+DELETE {{DuoDue.Api_HostAddress}}/api/expenses/{{ExpenseId}}
+
+###
+
+POST {{DuoDue.Api_HostAddress}}/api/settlements

@@ -23,6 +23,8 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapLedgerEndpoints();
+app.MapExpenseEndpoints();
+app.MapSettlementEndpoints();
 
 app.Run();
 
