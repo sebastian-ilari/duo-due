@@ -1,4 +1,3 @@
-using System.Net;
 using DuoDue.Application.Interfaces;
 using DuoDue.Domain;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -58,10 +57,6 @@ public sealed class PostgresDebtLedgerRepositoryTests
 
         await using (var application = new WebApplicationFactory<Program>())
         {
-            using var client = application.CreateClient();
-            using var response = await client.GetAsync("/health");
-            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-
             await using var scope = application.Services.CreateAsyncScope();
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             await repository.SaveAsync(ledger);
@@ -74,6 +69,8 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var restoredLedger = await repository.LoadAsync();
 
             Assert.AreEqual(2, restoredLedger.Entries.Count);
+            Assert.AreEqual(ledger.Entries[0].Id, restoredLedger.Entries[0].Id);
+            Assert.AreEqual(ledger.Entries[1].Id, restoredLedger.Entries[1].Id);
             Assert.IsTrue(restoredLedger.Entries[0] is Expense);
             Assert.IsTrue(restoredLedger.Entries[1] is Settlement);
             AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 12.75m);

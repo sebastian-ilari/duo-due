@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace DuoDue.Api.IntegrationTests;
@@ -9,7 +8,10 @@ namespace DuoDue.Api.IntegrationTests;
 public sealed class HealthEndpointTests
 {
     [TestMethod]
-    public async Task GetHealthReturnsHealthyStatus()
+    [DataRow("/health")]
+    [DataRow("/weatherforecast")]
+    [DataRow("/weatherforecast/")]
+    public async Task LegacyEndpointsReturnNotFound(string path)
     {
         var previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSql");
         var previousAspNetCoreEnvironment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
@@ -25,12 +27,9 @@ public sealed class HealthEndpointTests
         {
             using var application = new WebApplicationFactory<Program>();
             using var client = application.CreateClient();
-            using var response = await client.GetAsync("/health");
+            using var response = await client.GetAsync(path);
 
-            Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
-
-            using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-            Assert.AreEqual("Healthy", payload.RootElement.GetProperty("status").GetString());
+            Assert.AreEqual(HttpStatusCode.NotFound, response.StatusCode);
         }
         finally
         {

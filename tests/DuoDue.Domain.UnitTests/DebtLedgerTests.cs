@@ -112,6 +112,47 @@ public sealed class DebtLedgerTests
     }
 
     [TestMethod]
+    public void UpdateExpense_ChangesItsContributionAndPreservesItsIdentityAndRecordedTime()
+    {
+        var ledger = new DebtLedger();
+        var original = ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
+
+        var updated = ledger.UpdateExpense(original.Id, "Groceries corrected", 6m, Participant.Seb);
+
+        Assert.IsNotNull(updated);
+        Assert.AreEqual(original.Id, updated.Id);
+        Assert.AreEqual(RecordedAt, updated.RecordedAt);
+        Assert.AreEqual("Groceries corrected", updated.Description);
+        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 6m);
+    }
+
+    [TestMethod]
+    public void RemoveExpense_ReversesItsContributionAndRemovesItFromHistory()
+    {
+        var ledger = new DebtLedger();
+        var expense = ledger.RecordExpense("Groceries", 10m, Participant.Seb, RecordedAt);
+
+        var removed = ledger.RemoveExpense(expense.Id);
+
+        Assert.IsTrue(removed);
+        Assert.AreEqual(0, ledger.Entries.Count);
+        Assert.IsNull(ledger.CurrentDebt);
+    }
+
+    [TestMethod]
+    public void UpdateExpense_WhenIdDoesNotIdentifyAnExpense_DoesNotChangeLedger()
+    {
+        var ledger = new DebtLedger();
+        ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
+
+        var updated = ledger.UpdateExpense(Guid.NewGuid(), "Updated", 5m, Participant.Seb);
+
+        Assert.IsNull(updated);
+        Assert.AreEqual(1, ledger.Entries.Count);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
+    }
+
+    [TestMethod]
     [DataRow(null)]
     [DataRow("")]
     [DataRow("   ")]

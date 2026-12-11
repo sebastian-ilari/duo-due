@@ -82,9 +82,9 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         return entry.EntryType switch
         {
             "Expense" when entry.Description is not null && entry.PaidTo is null =>
-                new Expense(entry.Description, entry.Amount, entry.PaidBy, entry.RecordedAt),
+                new Expense(entry.Description, entry.Amount, entry.PaidBy, entry.RecordedAt, entry.EntryId),
             "Settlement" when entry.Description is null && entry.PaidTo is { } paidTo =>
-                new Settlement(entry.PaidBy, paidTo, entry.Amount, entry.RecordedAt),
+                new Settlement(entry.PaidBy, paidTo, entry.Amount, entry.RecordedAt, entry.EntryId),
             _ => throw new InvalidOperationException($"The persisted ledger entry '{entry.Id}' has an invalid shape.")
         };
     }
@@ -102,6 +102,7 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         {
             LedgerId = LedgerId,
             Position = position,
+            EntryId = entry.Id,
             RecordedAt = entry.RecordedAt
         };
 

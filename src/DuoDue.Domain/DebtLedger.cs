@@ -64,4 +64,42 @@ public sealed class DebtLedger
 
         return settlement;
     }
+
+    public Expense? UpdateExpense(Guid id, string description, decimal amount, Participant paidBy)
+    {
+        var index = entries.FindIndex(entry => entry.Id == id && entry is Expense);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        var previousExpense = (Expense)entries[index];
+        var updatedExpense = new Expense(description, amount, paidBy, previousExpense.RecordedAt, id);
+        var previousContribution = previousExpense.PaidBy == Participant.Effro
+            ? previousExpense.Amount
+            : -previousExpense.Amount;
+        var updatedContribution = updatedExpense.PaidBy == Participant.Effro
+            ? updatedExpense.Amount
+            : -updatedExpense.Amount;
+
+        entries[index] = updatedExpense;
+        balance += updatedContribution - previousContribution;
+
+        return updatedExpense;
+    }
+
+    public bool RemoveExpense(Guid id)
+    {
+        var index = entries.FindIndex(entry => entry.Id == id && entry is Expense);
+        if (index < 0)
+        {
+            return false;
+        }
+
+        var expense = (Expense)entries[index];
+        balance -= expense.PaidBy == Participant.Effro ? expense.Amount : -expense.Amount;
+        entries.RemoveAt(index);
+
+        return true;
+    }
 }
