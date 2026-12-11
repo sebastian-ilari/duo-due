@@ -1,6 +1,6 @@
 namespace DuoDue.Domain;
 
-/// <summary>An expense whose full amount is owed to the participant who paid it.</summary>
+/// <summary>An expense whose rounded half-amount is owed to the participant who paid it.</summary>
 public sealed record Expense : LedgerEntry
 {
     public Expense(string description, decimal amount, Participant paidBy, DateTime recordedAt, Guid? id = null)

@@ -62,7 +62,7 @@ public sealed class LedgerEndpointsTests
         var debt = payload.RootElement.GetProperty("currentDebt");
         Assert.AreEqual("Seb", debt.GetProperty("owedBy").GetString());
         Assert.AreEqual("Effro", debt.GetProperty("owedTo").GetString());
-        Assert.AreEqual(12.50m, debt.GetProperty("amount").GetDecimal());
+        Assert.AreEqual(6.25m, debt.GetProperty("amount").GetDecimal());
 
         var participantEntries = payload.RootElement.GetProperty("entriesByParticipant");
         Assert.AreEqual(2, participantEntries.GetArrayLength());
@@ -114,7 +114,7 @@ public sealed class LedgerEndpointsTests
             Assert.AreEqual(1, effroEntries.GetArrayLength());
             Assert.AreEqual("Settlement", effroEntries[0].GetProperty("type").GetString());
             Assert.AreEqual("Effro paid Seb", effroEntries[0].GetProperty("description").GetString());
-            Assert.AreEqual(30m, effroEntries[0].GetProperty("amount").GetDecimal());
+            Assert.AreEqual(15m, effroEntries[0].GetProperty("amount").GetDecimal());
         }
 
         await using var reopenedApplication = new WebApplicationFactory<Program>();
@@ -165,7 +165,7 @@ public sealed class LedgerEndpointsTests
         var updatedDebt = updatePayload.RootElement.GetProperty("currentDebt");
         Assert.AreEqual("Effro", updatedDebt.GetProperty("owedBy").GetString());
         Assert.AreEqual("Seb", updatedDebt.GetProperty("owedTo").GetString());
-        Assert.AreEqual(6m, updatedDebt.GetProperty("amount").GetDecimal());
+        Assert.AreEqual(3m, updatedDebt.GetProperty("amount").GetDecimal());
 
         using var deleteResponse = await client.DeleteAsync($"/api/expenses/{id}");
         Assert.AreEqual(HttpStatusCode.NoContent, deleteResponse.StatusCode);

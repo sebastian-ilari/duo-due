@@ -12,7 +12,7 @@ public sealed class DebtLedgerTests
 
         ledger.RecordExpense("Groceries", 12.50m, Participant.Effro, RecordedAt);
 
-        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 12.50m);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 6.25m);
     }
 
     [TestMethod]
@@ -22,7 +22,7 @@ public sealed class DebtLedgerTests
 
         ledger.RecordExpense("Groceries", 12.50m, Participant.Seb, RecordedAt);
 
-        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 12.50m);
+        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 6.25m);
     }
 
     [TestMethod]
@@ -33,7 +33,7 @@ public sealed class DebtLedgerTests
         ledger.RecordExpense("Groceries", 12.50m, Participant.Effro, RecordedAt);
         ledger.RecordExpense("Utilities", 7.50m, Participant.Effro, RecordedAt);
 
-        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 20m);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
     }
 
     [TestMethod]
@@ -44,7 +44,7 @@ public sealed class DebtLedgerTests
         ledger.RecordExpense("Groceries", 20m, Participant.Effro, RecordedAt);
         ledger.RecordExpense("Utilities", 8m, Participant.Seb, RecordedAt);
 
-        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 12m);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 6m);
     }
 
     [TestMethod]
@@ -66,7 +66,7 @@ public sealed class DebtLedgerTests
 
         var settlement = ledger.RecordSettlement(Participant.Seb, Participant.Effro, 7.25m, RecordedAt);
 
-        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 12.75m);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 2.75m);
         Assert.AreEqual(Participant.Seb, settlement.PaidBy);
         Assert.AreEqual(Participant.Effro, settlement.PaidTo);
         Assert.AreEqual(7.25m, settlement.Amount);
@@ -79,7 +79,7 @@ public sealed class DebtLedgerTests
         var ledger = new DebtLedger();
         ledger.RecordExpense("Groceries", 20m, Participant.Effro, RecordedAt);
 
-        ledger.RecordSettlement(Participant.Seb, Participant.Effro, 20m, RecordedAt);
+        ledger.RecordSettlement(Participant.Seb, Participant.Effro, 10m, RecordedAt);
 
         Assert.IsNull(ledger.CurrentDebt);
     }
@@ -90,9 +90,9 @@ public sealed class DebtLedgerTests
         var ledger = new DebtLedger();
         ledger.RecordExpense("Groceries", 20m, Participant.Effro, RecordedAt);
 
-        ledger.RecordSettlement(Participant.Seb, Participant.Effro, 25m, RecordedAt);
+        ledger.RecordSettlement(Participant.Seb, Participant.Effro, 12.50m, RecordedAt);
 
-        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 5m);
+        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 2.50m);
     }
 
     [TestMethod]
@@ -108,7 +108,7 @@ public sealed class DebtLedgerTests
         ledger.RecordExpense("Coffee", 2.75m, Participant.Seb, RecordedAt);
 
         Assert.AreEqual(3, ledger.Entries.Count);
-        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 11.37m);
     }
 
     [TestMethod]
@@ -123,20 +123,21 @@ public sealed class DebtLedgerTests
         Assert.AreEqual(original.Id, updated.Id);
         Assert.AreEqual(RecordedAt, updated.RecordedAt);
         Assert.AreEqual("Groceries corrected", updated.Description);
-        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 6m);
+        AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 3m);
     }
 
     [TestMethod]
     public void RemoveExpense_ReversesItsContributionAndRemovesItFromHistory()
     {
         var ledger = new DebtLedger();
-        var expense = ledger.RecordExpense("Groceries", 10m, Participant.Seb, RecordedAt);
+        ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
+        var expense = ledger.RecordExpense("Utilities", 10m, Participant.Seb, RecordedAt);
 
         var removed = ledger.RemoveExpense(expense.Id);
 
         Assert.IsTrue(removed);
-        Assert.AreEqual(0, ledger.Entries.Count);
-        Assert.IsNull(ledger.CurrentDebt);
+        Assert.AreEqual(1, ledger.Entries.Count);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 5m);
     }
 
     [TestMethod]
@@ -149,7 +150,17 @@ public sealed class DebtLedgerTests
 
         Assert.IsNull(updated);
         Assert.AreEqual(1, ledger.Entries.Count);
-        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 5m);
+    }
+
+    [TestMethod]
+    public void RecordExpense_WithOddCentAmount_RoundsHalfShareAwayFromZero()
+    {
+        var ledger = new DebtLedger();
+
+        ledger.RecordExpense("Groceries", 12.51m, Participant.Effro, RecordedAt);
+
+        AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 6.26m);
     }
 
     [TestMethod]

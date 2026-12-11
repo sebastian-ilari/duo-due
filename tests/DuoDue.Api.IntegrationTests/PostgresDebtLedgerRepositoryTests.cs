@@ -53,7 +53,7 @@ public sealed class PostgresDebtLedgerRepositoryTests
             new Expense("Groceries", 20m, Participant.Effro, recordedAt),
             new Settlement(Participant.Seb, Participant.Effro, 7.25m, recordedAt.AddHours(1))
         ],
-        new Debt(Participant.Seb, Participant.Effro, 12.75m));
+        new Debt(Participant.Seb, Participant.Effro, 2.75m));
 
         await using (var application = new WebApplicationFactory<Program>())
         {
@@ -73,7 +73,7 @@ public sealed class PostgresDebtLedgerRepositoryTests
             Assert.AreEqual(ledger.Entries[1].Id, restoredLedger.Entries[1].Id);
             Assert.IsTrue(restoredLedger.Entries[0] is Expense);
             Assert.IsTrue(restoredLedger.Entries[1] is Settlement);
-            AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 12.75m);
+            AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 2.75m);
 
             var expense = (Expense)restoredLedger.Entries[0];
             Assert.AreEqual("Groceries", expense.Description);
@@ -99,7 +99,7 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var restoredLedger = await repository.LoadAsync();
 
             Assert.AreEqual(3, restoredLedger.Entries.Count);
-            AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
+            AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 1.37m);
         }
     }
 

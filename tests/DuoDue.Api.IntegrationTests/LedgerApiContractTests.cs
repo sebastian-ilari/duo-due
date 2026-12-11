@@ -61,7 +61,7 @@ public sealed class LedgerApiContractTests
         var debt = payload.RootElement.GetProperty("currentDebt");
         Assert.AreEqual("Seb", debt.GetProperty("owedBy").GetString());
         Assert.AreEqual("Effro", debt.GetProperty("owedTo").GetString());
-        Assert.AreEqual(12.50m, debt.GetProperty("amount").GetDecimal());
+        Assert.AreEqual(6.25m, debt.GetProperty("amount").GetDecimal());
     }
 
     [TestMethod]
@@ -115,7 +115,7 @@ public sealed class LedgerApiContractTests
         Assert.AreEqual(1, entries.GetArrayLength());
         Assert.AreEqual("Settlement", entries[0].GetProperty("type").GetString());
         Assert.AreEqual("Effro paid Seb", entries[0].GetProperty("description").GetString());
-        Assert.AreEqual(30m, entries[0].GetProperty("amount").GetDecimal());
+        Assert.AreEqual(15m, entries[0].GetProperty("amount").GetDecimal());
     }
 
     [TestMethod]
@@ -143,7 +143,7 @@ public sealed class LedgerApiContractTests
         var updatedDebt = updatePayload.RootElement.GetProperty("currentDebt");
         Assert.AreEqual("Effro", updatedDebt.GetProperty("owedBy").GetString());
         Assert.AreEqual("Seb", updatedDebt.GetProperty("owedTo").GetString());
-        Assert.AreEqual(6m, updatedDebt.GetProperty("amount").GetDecimal());
+        Assert.AreEqual(3m, updatedDebt.GetProperty("amount").GetDecimal());
 
         using var deleteResponse = await client.DeleteAsync($"/api/expenses/{id}");
 

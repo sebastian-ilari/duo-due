@@ -6,7 +6,9 @@ Small website to track expenses and debts between two users (Effro and Seb). Thi
 
 ## Debt accounting
 
-The full amount of an expense is owed to the participant who paid it. A settlement records the payer and recipient and adjusts the balance by that payment. The ledger retains its entry history and running debt snapshot, so a loaded ledger can continue updating without recalculating debt from its history.
+* The (rounded to two decimals) half of the amount of each expense is owed to the participant who paid for it. 
+* A settlement records the payer and recipient and adjusts the balance by its full amount.
+* The ledger retains its entry history and running debt snapshot, so a loaded ledger can continue being updated without recalculating debt from its history.
 
 ### Use case 1: Add an expense
 

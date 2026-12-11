@@ -46,10 +46,9 @@ public sealed class DebtLedger
     public Expense RecordExpense(string description, decimal amount, Participant paidBy, DateTime recordedAt)
     {
         var expense = new Expense(description, amount, paidBy, recordedAt);
-        var updatedBalance = paidBy == Participant.Effro ? balance + amount : balance - amount;
 
         entries.Add(expense);
-        balance = updatedBalance;
+        balance += GetExpenseContribution(expense);
 
         return expense;
     }
@@ -75,15 +74,9 @@ public sealed class DebtLedger
 
         var previousExpense = (Expense)entries[index];
         var updatedExpense = new Expense(description, amount, paidBy, previousExpense.RecordedAt, id);
-        var previousContribution = previousExpense.PaidBy == Participant.Effro
-            ? previousExpense.Amount
-            : -previousExpense.Amount;
-        var updatedContribution = updatedExpense.PaidBy == Participant.Effro
-            ? updatedExpense.Amount
-            : -updatedExpense.Amount;
 
         entries[index] = updatedExpense;
-        balance += updatedContribution - previousContribution;
+        balance += GetExpenseContribution(updatedExpense) - GetExpenseContribution(previousExpense);
 
         return updatedExpense;
     }
@@ -97,9 +90,15 @@ public sealed class DebtLedger
         }
 
         var expense = (Expense)entries[index];
-        balance -= expense.PaidBy == Participant.Effro ? expense.Amount : -expense.Amount;
+        balance -= GetExpenseContribution(expense);
         entries.RemoveAt(index);
 
         return true;
+    }
+
+    private static decimal GetExpenseContribution(Expense expense)
+    {
+        var halfAmount = decimal.Round(expense.Amount / 2m, 2, MidpointRounding.AwayFromZero);
+        return expense.PaidBy == Participant.Effro ? halfAmount : -halfAmount;
     }
 }
