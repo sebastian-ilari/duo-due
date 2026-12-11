@@ -1,4 +1,4 @@
-using DuoDue.Api;
+using DuoDue.Api.Endpoints;
 using DuoDue.Application;
 using DuoDue.Infrastructure;
 using DuoDue.Infrastructure.Persistence;
