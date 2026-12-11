@@ -43,17 +43,27 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
             storedLedger = new PersistedDebtLedger { Id = LedgerId };
             dbContext.Ledgers.Add(storedLedger);
         }
-        else
-        {
-            var oldEntries = await dbContext.Entries
-                .Where(entry => entry.LedgerId == LedgerId)
-                .ToListAsync(cancellationToken);
-            dbContext.Entries.RemoveRange(oldEntries);
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
 
         SetCurrentDebt(storedLedger, ledger.CurrentDebt);
-        dbContext.Entries.AddRange(ledger.Entries.Select(ToPersistedEntry));
+
+        var storedEntries = await dbContext.Entries
+            .Where(entry => entry.LedgerId == LedgerId)
+            .ToDictionaryAsync(entry => entry.EntryId, cancellationToken);
+        var ledgerEntryIds = ledger.Entries.Select(entry => entry.Id).ToHashSet();
+
+        dbContext.Entries.RemoveRange(storedEntries.Values.Where(entry => !ledgerEntryIds.Contains(entry.EntryId)));
+
+        foreach (var entry in ledger.Entries)
+        {
+            if (storedEntries.TryGetValue(entry.Id, out var storedEntry))
+            {
+                ToPersistedEntry(entry, storedEntry);
+            }
+            else
+            {
+                dbContext.Entries.Add(ToPersistedEntry(entry));
+            }
+        }
 
         await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -97,14 +107,14 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         storedLedger.CurrentDebtAmount = debt?.Amount;
     }
 
-    private static PersistedLedgerEntry ToPersistedEntry(LedgerEntry entry)
+    private static PersistedLedgerEntry ToPersistedEntry(LedgerEntry entry, PersistedLedgerEntry? persistedEntry = null)
     {
-        var persistedEntry = new PersistedLedgerEntry
+        persistedEntry ??= new PersistedLedgerEntry
         {
             LedgerId = LedgerId,
-            EntryId = entry.Id,
-            RecordedAt = entry.RecordedAt
+            EntryId = entry.Id
         };
+        persistedEntry.RecordedAt = entry.RecordedAt;
 
         switch (entry)
         {
@@ -113,10 +123,12 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
                 persistedEntry.Description = expense.Description;
                 persistedEntry.Amount = expense.Amount;
                 persistedEntry.PaidBy = expense.PaidBy;
+                persistedEntry.PaidTo = null;
                 break;
 
             case Settlement settlement:
                 persistedEntry.EntryType = "Settlement";
+                persistedEntry.Description = null;
                 persistedEntry.Amount = settlement.Amount;
                 persistedEntry.PaidBy = settlement.PaidBy;
                 persistedEntry.PaidTo = settlement.PaidTo;
