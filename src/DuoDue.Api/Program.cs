@@ -1,3 +1,5 @@
+using DuoDue.Api.Endpoints;
+using DuoDue.Application;
 using DuoDue.Infrastructure;
 using DuoDue.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -5,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<DebtLedgerService>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
@@ -19,8 +22,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }))
-    .WithName("HealthCheck");
+app.MapLedgerEndpoints();
+app.MapExpenseEndpoints();
+app.MapSettlementEndpoints();
 
 app.Run();
 

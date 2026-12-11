@@ -52,6 +52,8 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
             entity.Property(entry => entry.PaidBy).HasConversion<short>().HasColumnType("smallint");
             entity.Property(entry => entry.PaidTo).HasConversion<short>().HasColumnType("smallint");
             entity.HasIndex(entry => new { entry.LedgerId, entry.Position }).IsUnique();
+            entity.HasIndex(entry => entry.EntryId).IsUnique();
+            entity.Property(entry => entry.EntryId).HasColumnType("uuid");
         });
     }
 }
@@ -72,6 +74,8 @@ internal sealed class PersistedDebtLedger
 internal sealed class PersistedLedgerEntry
 {
     public long Id { get; set; }
+
+    public Guid EntryId { get; set; }
 
     public int LedgerId { get; set; }
 
