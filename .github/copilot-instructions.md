@@ -39,7 +39,7 @@ Whenever you are asked to implement a feature, fix a bug, or modify code:
 * The application work well both in portrait and landscape orientations on mobile devices
 * Use standard UX design patterns
 * Use the following color palette throughout the application: #e63946, #f1faee, #a8dadc, #457b9d, #1d3557
-* Use a consistent typography throughout the application
+* Use a consistent typography and styling throughout the application
 
 ## Backend guidelines
 
