@@ -23,7 +23,7 @@ As a user, I want to add an expense so the debt among users gets updated and the
 * The description is a text field with a maximum length of 50 characters
 * The amount is a positive number using a decimal point as a separator with two decimal places
 
-### Use case 2: View debt
+### Use case 2: View current debt
 
 ### Summary
 
@@ -56,25 +56,11 @@ As a user, I want to see the list of unsettled expenses so I can track the histo
 #### Acceptance criteria
 
 * Unsettled expenses are shown in two separate lists, one for each user
-* The lists of unsettled expenses are shown by default, but can be toggled to show or hide the list
+* The lists of unsettled expenses are shown by default, but can be toggled to be shown or hidden
 * Expenses are shown in a table format with the following columns in this order: description, amount, update icon and delete icon
 * Expenses are ordered by date, with the most recent expense shown first
 
-### Use case 5: View settled expenses
-
-### Summary
-
-As a user, I want to see the list of settled expenses so I can track the history of expenses and debts.
-
-#### Acceptance criteria
-
-* Settled expenses are shown in two separate lists, one for each user
-* The lists of settled expenses are not shown by default, but can be toggled to show or hide the list
-* Expenses are shown in a table format with the following columns in this order: description, amount and settled on
-* The date and time format used for the "settled on" field is "DD/MM/YY HH:mm"
-* Expenses are ordered by date, with the most recent expense shown first
-
-### Use case 6: Edit and delete unsettled expenses
+### Use case 5: Edit and delete unsettled expenses
 
 ### Summary
 
@@ -85,3 +71,32 @@ As a user, I want to be able to edit or remove unsettled expenses from the list 
 * The user can only edit or delete unsettled expenses
 * The user can edit an unsettled expense by clicking an "Edit" icon in the unsettled expenses list
 * The user can delete an unsettled expense by clicking a "Delete" icon in the unsettled expenses list
+
+### Use case 6: View settled expenses
+
+### Summary
+
+As a user, I want to see the list of settled expenses so I can track the history of expenses and debts.
+
+#### Acceptance criteria
+
+* Settled expenses are shown in two separate lists, one for each user
+* The lists of settled expenses are not shown by default, but can be toggled to be shown or hidden
+* Expenses are shown in a table format with the following columns in this order: Description, Amount and Settled on
+* The date and time format used for the "Settled on" field is "DD/MM/YY HH:mm"
+* Expenses are ordered by date, with the most recent expense shown first
+
+### Use case 7: View settlements
+
+### Summary
+
+As a user, I want to see the list of settlements so I can track the history of payments and debts.
+
+#### Acceptance criteria
+
+* Settlements are shown in a single list for both users
+* The lists of settlements is not shown by default, but can be toggled to be shown or hidden
+* Settlements are shown in a table format with the following columns in this order: Description, Amount and Date
+* The Description field either shows: "Effro settled debt" or "Seb settled debt"
+* The date and time format used for the "Date" field is "DD/MM/YY HH:mm"
+* Settlements are ordered by date, with the most recent expense shown first

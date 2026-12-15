@@ -16,9 +16,10 @@
     <File Path=".github/docs/mocks/mobile/static/01 Home page.png" />
     <File Path=".github/docs/mocks/mobile/static/02 Effro unsettled expenses.png" />
     <File Path=".github/docs/mocks/mobile/static/03 Effro settled expenses.png" />
-    <File Path=".github/docs/mocks/mobile/static/04 Expense create-update.png" />
-    <File Path=".github/docs/mocks/mobile/static/05 Settle debt confirmation.png" />
-    <File Path=".github/docs/mocks/mobile/static/06 Delete expense confirmation.png" />
+    <File Path=".github/docs/mocks/mobile/static/04 Settlements.png" />
+    <File Path=".github/docs/mocks/mobile/static/05 Expense create-update.png" />
+    <File Path=".github/docs/mocks/mobile/static/06 Settle debt confirmation.png" />
+    <File Path=".github/docs/mocks/mobile/static/07 Delete expense confirmation.png" />
   </Folder>
   <Folder Name="/.github/skills/" />
   <Folder Name="/.github/skills/blazor/">
