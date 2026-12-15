@@ -4,7 +4,21 @@
   </Folder>
   <Folder Name="/.github/docs/">
     <File Path=".github/docs/use-cases.md" />
-    <File Path=".github/docs/UX prototype.png" />
+  </Folder>
+  <Folder Name="/.github/docs/mocks/" />
+  <Folder Name="/.github/docs/mocks/desktop/">
+    <File Path=".github/docs/mocks/desktop/duo-due-desktop.jpg" />
+  </Folder>
+  <Folder Name="/.github/docs/mocks/mobile/">
+    <File Path=".github/docs/mocks/mobile/duo-due-navigation.pdf" />
+  </Folder>
+  <Folder Name="/.github/docs/mocks/mobile/static/">
+    <File Path=".github/docs/mocks/mobile/static/01 Home page.png" />
+    <File Path=".github/docs/mocks/mobile/static/02 Effro unsettled expenses.png" />
+    <File Path=".github/docs/mocks/mobile/static/03 Effro settled expenses.png" />
+    <File Path=".github/docs/mocks/mobile/static/04 Expense create-update.png" />
+    <File Path=".github/docs/mocks/mobile/static/05 Settle debt confirmation.png" />
+    <File Path=".github/docs/mocks/mobile/static/06 Delete expense confirmation.png" />
   </Folder>
   <Folder Name="/.github/skills/" />
   <Folder Name="/.github/skills/blazor/">
