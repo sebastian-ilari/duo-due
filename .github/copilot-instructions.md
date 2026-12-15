@@ -1,6 +1,6 @@
 # Project description
 
-This is a simple web application designed to help two users track their expenses and calculate the debt towards each other.
+An Android mobile application designed to help two users track their expenses and calculate the debt towards each other.
 
 ## Project guidelines
 
@@ -29,14 +29,14 @@ Whenever you are asked to implement a feature, fix a bug, or modify code:
 ## Technology stack
 
 * Backend: C# .NET Core
-* Frontend: Blazor webassembly
+* Frontend: .NET MAUI
 * Database: PostgreSQL
 
 ## Frontend guidelines
 
 * Frontend logic, HTML markup and CSS style definitions should be in different files
-* The application should be responsive and work well on both desktop and mobile devices
-* The whole application runs in a single page without full page reloads
+* The application work well in Android versions 12 and 17 running on Samsung mobiles
+* The application work well both in portrait and landscape orientations on mobile devices
 * Use standard UX design patterns
 * Use the following color palette throughout the application: #e63946, #f1faee, #a8dadc, #457b9d, #1d3557
 * Use a consistent typography throughout the application

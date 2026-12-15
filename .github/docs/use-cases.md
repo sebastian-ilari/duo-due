@@ -2,7 +2,7 @@
 
 ## Summary
 
-Small website to track expenses and debts between two users (Effro and Seb). This allows users to view their current debt towards the other user, add expenses and settle the current debt.
+Small mobile appto track expenses and debts between two users (Effro and Seb). This allows users to view their current debt towards the other user, add expenses and settle the current debt.
 
 ## Debt accounting
 
@@ -47,28 +47,41 @@ As a user, I want to settle the current debt towards the other user so that the 
 * The settlment is recorded in the expenses list with the description "Debt settled" and the amount settled
 * The "Settle debt" button is only shown when there is a debt to settle
 
-### Use case 4: View expenses
+### Use case 4: View unsettled expenses
 
 ### Summary
 
-As a user, I want to see the list of expenses so I can track the history of expenses and debts.
+As a user, I want to see the list of unsettled expenses so I can track the history of expenses and debts.
 
 #### Acceptance criteria
 
-* Expenses are shown in two separate lists, one for each user
-* The lists of expenses are not shown by default, but can be toggled to show or hide the list
-* Expenses are shown in a table format with the following columns in this order: date, time, description and amount
+* Unsettled expenses are shown in two separate lists, one for each user
+* The lists of unsettled expenses are shown by default, but can be toggled to show or hide the list
+* Expenses are shown in a table format with the following columns in this order: description, amount, update icon and delete icon
 * Expenses are ordered by date, with the most recent expense shown first
-* The date and time format used is "DD/MM/YY HH:mm"
-* The expenses lists also show a line for settlements with the following fields: date, time, the text "Effro paid Seb" or "Seb paid Effro" in the description and the amount settled
 
-### Use case 5: Edit and delete expenses
+### Use case 5: View settled expenses
 
 ### Summary
 
-As a user, I want to be able to edit or remove expenses from the list so I can correct mistakes or remove outdated entries.
+As a user, I want to see the list of settled expenses so I can track the history of expenses and debts.
 
 #### Acceptance criteria
 
-* The user can edit an expense by clicking an "Edit" icon next to the expense in the list
-* The user can delete an expense by clicking a "Delete" icon next to the expense in the list
+* Settled expenses are shown in two separate lists, one for each user
+* The lists of settled expenses are not shown by default, but can be toggled to show or hide the list
+* Expenses are shown in a table format with the following columns in this order: description, amount and settled on
+* The date and time format used for the "settled on" field is "DD/MM/YY HH:mm"
+* Expenses are ordered by date, with the most recent expense shown first
+
+### Use case 6: Edit and delete unsettled expenses
+
+### Summary
+
+As a user, I want to be able to edit or remove unsettled expenses from the list so I can correct mistakes or remove outdated entries.
+
+#### Acceptance criteria
+
+* The user can only edit or delete unsettled expenses
+* The user can edit an unsettled expense by clicking an "Edit" icon in the unsettled expenses list
+* The user can delete an unsettled expense by clicking a "Delete" icon in the unsettled expenses list

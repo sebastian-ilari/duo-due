@@ -1,6 +1,6 @@
 # duo-due
 
-A small web application to track shared expenses and debts.
+An Android mobile application to track shared expenses and debts between two users.
 
 ## Developer workflow
 
