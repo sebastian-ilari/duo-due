@@ -22,17 +22,8 @@
     <File Path=".github/docs/mocks/mobile/static/07 Delete expense confirmation.png" />
   </Folder>
   <Folder Name="/.github/skills/" />
-  <Folder Name="/.github/skills/blazor/">
-    <File Path=".github/skills/blazor/SKILL.md" />
-  </Folder>
-  <Folder Name="/.github/skills/c-sharp-expert/">
-    <File Path=".github/skills/c-sharp-expert/SKILL.md" />
-  </Folder>
-  <Folder Name="/.github/skills/csharp-refactoring/">
-    <File Path=".github/skills/csharp-refactoring/SKILL.md" />
-  </Folder>
-  <Folder Name="/.github/skills/dotnet-webapi/">
-    <File Path=".github/skills/dotnet-webapi/SKILL.md" />
+  <Folder Name="/.github/skills/documentation-writer/">
+    <File Path=".github/skills/documentation-writer/SKILL.md" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".mcp.json" />
