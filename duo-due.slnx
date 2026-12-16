@@ -23,6 +23,7 @@
   </Folder>
   <Folder Name="/.github/instructions/">
     <File Path=".github/instructions/git-workflow.instructions.md" />
+    <File Path=".github/instructions/testing.instructions.md" />
   </Folder>
   <Folder Name="/.github/skills/" />
   <Folder Name="/.github/skills/documentation-writer/">
