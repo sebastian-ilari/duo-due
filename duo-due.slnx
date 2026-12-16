@@ -21,6 +21,9 @@
     <File Path=".github/docs/mocks/mobile/static/06 Settle debt confirmation.png" />
     <File Path=".github/docs/mocks/mobile/static/07 Delete expense confirmation.png" />
   </Folder>
+  <Folder Name="/.github/instructions/">
+    <File Path=".github/instructions/git-workflow.instructions.md" />
+  </Folder>
   <Folder Name="/.github/skills/" />
   <Folder Name="/.github/skills/documentation-writer/">
     <File Path=".github/skills/documentation-writer/SKILL.md" />
