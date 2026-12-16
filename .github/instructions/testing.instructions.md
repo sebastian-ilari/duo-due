@@ -14,6 +14,7 @@ applyTo: "tests/**/*.cs"
 - Avoid unnecessary mocking.
 - Each test should verify one specific behavior.
 - The tests folder/project structure should mirror the production code structure.
+- Use NUnit as the testing framework and Moq for mocking dependencies.
 
 ## Unit Tests
 - Test business logic independently from infrastructure.
