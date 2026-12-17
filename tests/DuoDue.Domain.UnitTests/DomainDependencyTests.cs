@@ -2,18 +2,18 @@ using System.Reflection;
 
 namespace DuoDue.Domain.UnitTests;
 
-[TestClass]
+[TestFixture]
 public sealed class DomainDependencyTests
 {
-    [TestMethod]
-    public void DomainAssemblyDoesNotReferenceOuterLayers()
+    [Test]
+    public void DomainAssembly_WhenLoaded_DoesNotReferenceOuterLayers()
     {
         var dependencies = Assembly.Load("DuoDue.Domain").GetReferencedAssemblies();
 
-        Assert.IsFalse(dependencies.Any(dependency => dependency.Name is
+        Assert.That(dependencies.Any(dependency => dependency.Name is
             "DuoDue.Application" or
             "DuoDue.Infrastructure" or
             "DuoDue.Api" or
-            "DuoDue.Client"));
+            "DuoDue.Client"), Is.False);
     }
 }

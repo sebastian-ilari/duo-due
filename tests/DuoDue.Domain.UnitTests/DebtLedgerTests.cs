@@ -1,11 +1,11 @@
 namespace DuoDue.Domain.UnitTests;
 
-[TestClass]
+[TestFixture]
 public sealed class DebtLedgerTests
 {
     private static readonly DateTime RecordedAt = new(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
 
-    [TestMethod]
+    [Test]
     public void RecordExpense_WhenEffroPays_ReportsSebOwesEffro()
     {
         var ledger = new DebtLedger();
@@ -15,7 +15,7 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 6.25m);
     }
 
-    [TestMethod]
+    [Test]
     public void RecordExpense_WhenSebPays_ReportsEffroOwesSeb()
     {
         var ledger = new DebtLedger();
@@ -25,7 +25,7 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 6.25m);
     }
 
-    [TestMethod]
+    [Test]
     public void RecordExpenses_WhenSameParticipantPaysMultipleTimes_AggregatesTheDebt()
     {
         var ledger = new DebtLedger();
@@ -36,7 +36,7 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 10m);
     }
 
-    [TestMethod]
+    [Test]
     public void RecordExpenses_WhenBothParticipantsPay_CalculatesNetDebt()
     {
         var ledger = new DebtLedger();
@@ -47,7 +47,7 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 6m);
     }
 
-    [TestMethod]
+    [Test]
     public void RecordExpenses_WithEqualAmountsAndOppositePayers_ReportsNoDebt()
     {
         var ledger = new DebtLedger();
@@ -55,11 +55,11 @@ public sealed class DebtLedgerTests
         ledger.RecordExpense("First expense", 12.50m, Participant.Effro, RecordedAt);
         ledger.RecordExpense("Second expense", 12.50m, Participant.Seb, RecordedAt);
 
-        Assert.IsNull(ledger.CurrentDebt);
+        Assert.That(ledger.CurrentDebt, Is.Null);
     }
 
-    [TestMethod]
-    public void RecordSettlement_ReducesDebtAndRetainsPaymentDetails()
+    [Test]
+    public void RecordSettlement_WhenDebtExists_ReducesDebtAndRetainsPaymentDetails()
     {
         var ledger = new DebtLedger();
         ledger.RecordExpense("Groceries", 20m, Participant.Effro, RecordedAt);
@@ -67,13 +67,13 @@ public sealed class DebtLedgerTests
         var settlement = ledger.RecordSettlement(Participant.Seb, Participant.Effro, 7.25m, RecordedAt);
 
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 2.75m);
-        Assert.AreEqual(Participant.Seb, settlement.PaidBy);
-        Assert.AreEqual(Participant.Effro, settlement.PaidTo);
-        Assert.AreEqual(7.25m, settlement.Amount);
-        Assert.AreSame(settlement, ledger.Entries[1]);
+        Assert.That(settlement.PaidBy, Is.EqualTo(Participant.Seb));
+        Assert.That(settlement.PaidTo, Is.EqualTo(Participant.Effro));
+        Assert.That(settlement.Amount, Is.EqualTo(7.25m));
+        Assert.That(ledger.Entries[1], Is.SameAs(settlement));
     }
 
-    [TestMethod]
+    [Test]
     public void RecordSettlement_WhenDebtIsFullyPaid_ReportsNoDebt()
     {
         var ledger = new DebtLedger();
@@ -81,10 +81,10 @@ public sealed class DebtLedgerTests
 
         ledger.RecordSettlement(Participant.Seb, Participant.Effro, 10m, RecordedAt);
 
-        Assert.IsNull(ledger.CurrentDebt);
+        Assert.That(ledger.CurrentDebt, Is.Null);
     }
 
-    [TestMethod]
+    [Test]
     public void RecordSettlement_WhenPaymentExceedsDebt_ReversesDebtDirection()
     {
         var ledger = new DebtLedger();
@@ -95,8 +95,8 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 2.50m);
     }
 
-    [TestMethod]
-    public void RestoredLedger_UsesStoredDebtSnapshotForSubsequentEntries()
+    [Test]
+    public void DebtLedger_WhenRestoredWithDebtSnapshot_UsesSnapshotForSubsequentEntries()
     {
         LedgerEntry[] history =
         [
@@ -107,27 +107,27 @@ public sealed class DebtLedgerTests
 
         ledger.RecordExpense("Coffee", 2.75m, Participant.Seb, RecordedAt);
 
-        Assert.AreEqual(3, ledger.Entries.Count);
+        Assert.That(ledger.Entries.Count, Is.EqualTo(3));
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 11.37m);
     }
 
-    [TestMethod]
-    public void UpdateExpense_ChangesItsContributionAndPreservesItsIdentityAndRecordedTime()
+    [Test]
+    public void UpdateExpense_WhenExpenseExists_ChangesContributionAndPreservesIdentityAndRecordedTime()
     {
         var ledger = new DebtLedger();
         var original = ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
 
         var updated = ledger.UpdateExpense(original.Id, "Groceries corrected", 6m, Participant.Seb);
 
-        Assert.IsNotNull(updated);
-        Assert.AreEqual(original.Id, updated.Id);
-        Assert.AreEqual(RecordedAt, updated.RecordedAt);
-        Assert.AreEqual("Groceries corrected", updated.Description);
+        Assert.That(updated, Is.Not.Null);
+        Assert.That(updated!.Id, Is.EqualTo(original.Id));
+        Assert.That(updated.RecordedAt, Is.EqualTo(RecordedAt));
+        Assert.That(updated.Description, Is.EqualTo("Groceries corrected"));
         AssertDebt(ledger.CurrentDebt, Participant.Effro, Participant.Seb, 3m);
     }
 
-    [TestMethod]
-    public void RemoveExpense_ReversesItsContributionAndRemovesItFromHistory()
+    [Test]
+    public void RemoveExpense_WhenExpenseExists_ReversesContributionAndRemovesItFromHistory()
     {
         var ledger = new DebtLedger();
         ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
@@ -135,12 +135,12 @@ public sealed class DebtLedgerTests
 
         var removed = ledger.RemoveExpense(expense.Id);
 
-        Assert.IsTrue(removed);
-        Assert.AreEqual(1, ledger.Entries.Count);
+        Assert.That(removed, Is.True);
+        Assert.That(ledger.Entries.Count, Is.EqualTo(1));
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 5m);
     }
 
-    [TestMethod]
+    [Test]
     public void UpdateExpense_WhenIdDoesNotIdentifyAnExpense_DoesNotChangeLedger()
     {
         var ledger = new DebtLedger();
@@ -148,12 +148,12 @@ public sealed class DebtLedgerTests
 
         var updated = ledger.UpdateExpense(Guid.NewGuid(), "Updated", 5m, Participant.Seb);
 
-        Assert.IsNull(updated);
-        Assert.AreEqual(1, ledger.Entries.Count);
+        Assert.That(updated, Is.Null);
+        Assert.That(ledger.Entries.Count, Is.EqualTo(1));
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 5m);
     }
 
-    [TestMethod]
+    [Test]
     public void RecordExpense_WithOddCentAmount_RoundsHalfShareAwayFromZero()
     {
         var ledger = new DebtLedger();
@@ -163,57 +163,66 @@ public sealed class DebtLedgerTests
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 6.26m);
     }
 
-    [TestMethod]
-    [DataRow(null)]
-    [DataRow("")]
-    [DataRow("   ")]
-    public void Expense_RejectsMissingDescription(string? description)
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("   ")]
+    public void Expense_WhenDescriptionIsMissing_ThrowsArgumentException(string? description)
     {
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense(description!, 1m, Participant.Effro, RecordedAt));
+        Assert.That(
+            () => new Expense(description!, 1m, Participant.Effro, RecordedAt),
+            Throws.TypeOf<ArgumentException>());
     }
 
-    [TestMethod]
-    public void Expense_RejectsDescriptionLongerThan50Characters()
+    [Test]
+    public void Expense_WhenDescriptionExceeds50Characters_ThrowsArgumentException()
     {
         var description = new string('x', 51);
 
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense(description, 1m, Participant.Effro, RecordedAt));
+        Assert.That(() => new Expense(description, 1m, Participant.Effro, RecordedAt), Throws.TypeOf<ArgumentException>());
     }
 
-    [TestMethod]
-    public void Expense_RejectsZeroAmount()
+    [Test]
+    public void Expense_WhenAmountIsZero_ThrowsArgumentOutOfRangeException()
     {
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new Expense("Groceries", 0m, Participant.Effro, RecordedAt));
+        Assert.That(
+            () => new Expense("Groceries", 0m, Participant.Effro, RecordedAt),
+            Throws.TypeOf<ArgumentOutOfRangeException>());
     }
 
-    [TestMethod]
-    public void Expense_RejectsNegativeAmount()
+    [Test]
+    public void Expense_WhenAmountIsNegative_ThrowsArgumentOutOfRangeException()
     {
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new Expense("Groceries", -1m, Participant.Effro, RecordedAt));
+        Assert.That(
+            () => new Expense("Groceries", -1m, Participant.Effro, RecordedAt),
+            Throws.TypeOf<ArgumentOutOfRangeException>());
     }
 
-    [TestMethod]
-    public void Expense_RejectsAmountWithMoreThanTwoDecimalPlaces()
+    [Test]
+    public void Expense_WhenAmountHasMoreThanTwoDecimalPlaces_ThrowsArgumentException()
     {
-        Assert.ThrowsExactly<ArgumentException>(() => new Expense("Groceries", 1.001m, Participant.Effro, RecordedAt));
+        Assert.That(
+            () => new Expense("Groceries", 1.001m, Participant.Effro, RecordedAt),
+            Throws.TypeOf<ArgumentException>());
     }
 
-    [TestMethod]
-    public void RecordExpense_WithInvalidEntry_DoesNotChangeLedger()
+    [Test]
+    public void RecordExpense_WhenEntryIsInvalid_ThrowsAndPreservesLedger()
     {
         var ledger = new DebtLedger();
 
-        Assert.ThrowsExactly<ArgumentException>(() => ledger.RecordExpense("", 10m, Participant.Effro, RecordedAt));
+        Assert.That(
+            () => ledger.RecordExpense("", 10m, Participant.Effro, RecordedAt),
+            Throws.TypeOf<ArgumentException>());
 
-        Assert.AreEqual(0, ledger.Entries.Count);
-        Assert.IsNull(ledger.CurrentDebt);
+        Assert.That(ledger.Entries.Count, Is.Zero);
+        Assert.That(ledger.CurrentDebt, Is.Null);
     }
 
     private static void AssertDebt(Debt? actual, Participant owedBy, Participant owedTo, decimal amount)
     {
-        Assert.IsNotNull(actual);
-        Assert.AreEqual(owedBy, actual.OwedBy);
-        Assert.AreEqual(owedTo, actual.OwedTo);
-        Assert.AreEqual(amount, actual.Amount);
+        Assert.That(actual, Is.Not.Null);
+        Assert.That(actual!.OwedBy, Is.EqualTo(owedBy));
+        Assert.That(actual.OwedTo, Is.EqualTo(owedTo));
+        Assert.That(actual.Amount, Is.EqualTo(amount));
     }
 }

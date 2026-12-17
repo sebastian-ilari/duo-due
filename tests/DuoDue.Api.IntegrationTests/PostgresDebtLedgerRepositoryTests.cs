@@ -4,50 +4,55 @@ using DuoDue.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Testcontainers.PostgreSql;
+using DuoDue.Api.IntegrationTests.TestHelpers;
 
 namespace DuoDue.Api.IntegrationTests;
 
-[TestClass]
-[DoNotParallelize]
+[TestFixture]
+[NonParallelizable]
 public sealed class PostgresDebtLedgerRepositoryTests
 {
-    private PostgreSqlContainer? postgres;
-    private string? previousConnectionString;
-    private string? previousAspNetCoreEnvironment;
-    private string? previousDotnetEnvironment;
+    private PostgreSqlTestEnvironment? postgresEnvironment;
+    private WebApplicationFactory<Program>? databaseApplication;
 
-    [TestInitialize]
-    public async Task InitializeAsync()
+    [OneTimeSetUp]
+    public async Task InitializeFixtureAsync()
     {
-        previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSql");
-        previousAspNetCoreEnvironment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        previousDotnetEnvironment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+        postgresEnvironment = new PostgreSqlTestEnvironment();
+        await postgresEnvironment.InitializeAsync();
 
-        var container = new PostgreSqlBuilder("postgres:19.0").Build();
-        postgres = container;
-        await container.StartAsync();
-
-        Environment.SetEnvironmentVariable("ConnectionStrings__PostgreSql", container.GetConnectionString());
-        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
-        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Development");
+        databaseApplication = new WebApplicationFactory<Program>();
     }
 
-    [TestCleanup]
-    public async Task CleanupAsync()
+    [SetUp]
+    public async Task ResetDatabaseAsync()
     {
-        Environment.SetEnvironmentVariable("ConnectionStrings__PostgreSql", previousConnectionString);
-        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", previousAspNetCoreEnvironment);
-        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", previousDotnetEnvironment);
+        await using var scope = databaseApplication!.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
+        await repository.SaveAsync(new DebtLedger());
+    }
 
-        if (postgres is not null)
+    [OneTimeTearDown]
+    public async Task CleanupFixtureAsync()
+    {
+        try
         {
-            await postgres.DisposeAsync();
+            if (databaseApplication is not null)
+            {
+                await databaseApplication.DisposeAsync();
+            }
+        }
+        finally
+        {
+            if (postgresEnvironment is not null)
+            {
+                await postgresEnvironment.DisposeAsync();
+            }
         }
     }
 
-    [TestMethod]
-    public async Task SaveAndLoadRestoresHistoryAndUsesThePersistedDebtSnapshot()
+    [Test]
+    public async Task LoadAsync_WhenLedgerWasSaved_RestoresHistoryAndPersistedDebtSnapshot()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
         var ledger = new DebtLedger(
@@ -70,25 +75,25 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             var restoredLedger = await repository.LoadAsync();
 
-            Assert.AreEqual(2, restoredLedger.Entries.Count);
-            Assert.AreEqual(ledger.Entries[1].Id, restoredLedger.Entries[0].Id);
-            Assert.AreEqual(ledger.Entries[0].Id, restoredLedger.Entries[1].Id);
-            Assert.IsTrue(restoredLedger.Entries[0] is Settlement);
-            Assert.IsTrue(restoredLedger.Entries[1] is Expense);
+            Assert.That(restoredLedger.Entries.Count, Is.EqualTo(2));
+            Assert.That(restoredLedger.Entries[0].Id, Is.EqualTo(ledger.Entries[1].Id));
+            Assert.That(restoredLedger.Entries[1].Id, Is.EqualTo(ledger.Entries[0].Id));
+            Assert.That(restoredLedger.Entries[0], Is.TypeOf<Settlement>());
+            Assert.That(restoredLedger.Entries[1], Is.TypeOf<Expense>());
             AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 2.75m);
 
             var expense = (Expense)restoredLedger.Entries[1];
-            Assert.AreEqual("Groceries", expense.Description);
-            Assert.AreEqual(Participant.Effro, expense.PaidBy);
-            Assert.AreEqual(recordedAt, expense.RecordedAt);
-            Assert.AreEqual(DateTimeKind.Utc, expense.RecordedAt.Kind);
+            Assert.That(expense.Description, Is.EqualTo("Groceries"));
+            Assert.That(expense.PaidBy, Is.EqualTo(Participant.Effro));
+            Assert.That(expense.RecordedAt, Is.EqualTo(recordedAt));
+            Assert.That(expense.RecordedAt.Kind, Is.EqualTo(DateTimeKind.Utc));
 
             var settlement = (Settlement)restoredLedger.Entries[0];
-            Assert.AreEqual(Participant.Seb, settlement.PaidBy);
-            Assert.AreEqual(Participant.Effro, settlement.PaidTo);
-            Assert.AreEqual(7.25m, settlement.Amount);
-            Assert.AreEqual(recordedAt.AddHours(1), settlement.RecordedAt);
-            Assert.AreEqual(DateTimeKind.Utc, settlement.RecordedAt.Kind);
+            Assert.That(settlement.PaidBy, Is.EqualTo(Participant.Seb));
+            Assert.That(settlement.PaidTo, Is.EqualTo(Participant.Effro));
+            Assert.That(settlement.Amount, Is.EqualTo(7.25m));
+            Assert.That(settlement.RecordedAt, Is.EqualTo(recordedAt.AddHours(1)));
+            Assert.That(settlement.RecordedAt.Kind, Is.EqualTo(DateTimeKind.Utc));
 
             restoredLedger.RecordExpense("Coffee", 2.75m, Participant.Seb, recordedAt.AddHours(2));
             await repository.SaveAsync(restoredLedger);
@@ -100,13 +105,13 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             var restoredLedger = await repository.LoadAsync();
 
-            Assert.AreEqual(3, restoredLedger.Entries.Count);
+            Assert.That(restoredLedger.Entries.Count, Is.EqualTo(3));
             AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 1.37m);
         }
     }
 
-    [TestMethod]
-    public async Task SaveAsync_PreservesDatabaseIdsForExistingEntries()
+    [Test]
+    public async Task SaveAsync_WhenExistingEntriesAreSavedAgain_PreservesDatabaseIds()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
         var ledger = new DebtLedger(
@@ -130,16 +135,16 @@ public sealed class PostgresDebtLedgerRepositoryTests
             await repository.SaveAsync(ledger);
 
             var idsAfterSave = await ReadPersistedIdsAsync(dbContext);
-            Assert.AreEqual(idsBeforeSave[ledger.Entries[0].Id], idsAfterSave[ledger.Entries[0].Id]);
-            Assert.AreEqual(idsBeforeSave[ledger.Entries[1].Id], idsAfterSave[ledger.Entries[1].Id]);
-            Assert.IsFalse(idsBeforeSave.ContainsKey(addedEntry.Id));
-            Assert.IsTrue(idsAfterSave.ContainsKey(addedEntry.Id));
-            Assert.AreEqual(3, idsAfterSave.Count);
+            Assert.That(idsAfterSave[ledger.Entries[0].Id], Is.EqualTo(idsBeforeSave[ledger.Entries[0].Id]));
+            Assert.That(idsAfterSave[ledger.Entries[1].Id], Is.EqualTo(idsBeforeSave[ledger.Entries[1].Id]));
+            Assert.That(idsBeforeSave.ContainsKey(addedEntry.Id), Is.False);
+            Assert.That(idsAfterSave.ContainsKey(addedEntry.Id), Is.True);
+            Assert.That(idsAfterSave.Count, Is.EqualTo(3));
         }
     }
 
-    [TestMethod]
-    public async Task LoadAsync_OrdersEntriesByRecordedAtDescendingAndKeepsEqualTimestampsInInsertionOrder()
+    [Test]
+    public async Task LoadAsync_WhenTimestampsDifferOrMatch_OrdersNewestFirstAndKeepsInsertionOrderForTies()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
         LedgerEntry[] entries =
@@ -164,9 +169,9 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             var restoredLedger = await repository.LoadAsync();
 
-            CollectionAssert.AreEqual(
-                new[] { entries[2].Id, entries[1].Id, entries[3].Id, entries[0].Id },
-                restoredLedger.Entries.Select(entry => entry.Id).ToArray());
+            Assert.That(
+                restoredLedger.Entries.Select(entry => entry.Id).ToArray(),
+                Is.EqualTo(new[] { entries[2].Id, entries[1].Id, entries[3].Id, entries[0].Id }));
         }
     }
 
@@ -197,9 +202,9 @@ public sealed class PostgresDebtLedgerRepositoryTests
 
     private static void AssertDebt(Debt? actual, Participant owedBy, Participant owedTo, decimal amount)
     {
-        Assert.IsNotNull(actual);
-        Assert.AreEqual(owedBy, actual.OwedBy);
-        Assert.AreEqual(owedTo, actual.OwedTo);
-        Assert.AreEqual(amount, actual.Amount);
+        Assert.That(actual, Is.Not.Null);
+        Assert.That(actual!.OwedBy, Is.EqualTo(owedBy));
+        Assert.That(actual.OwedTo, Is.EqualTo(owedTo));
+        Assert.That(actual.Amount, Is.EqualTo(amount));
     }
 }
