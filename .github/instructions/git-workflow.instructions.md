@@ -9,6 +9,7 @@ Whenever you are asked to implement a feature, task or fix a bug that is tracked
 5. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes and assign it to yourself.
 6. Tick the Acceptance criteria items in the GitHub issue's Description.
 7. Move the GitHub issue to "In review" state.
+8. Any follow up changes requested during the review should be made in the same branch/PR and pushed to `origin` in a new commit.
 
 Whenever you are asked make a change that is not tracked in a GitHub issue (e.g. small refactor, adding documentation, etc.), follow these steps:
 
@@ -16,3 +17,4 @@ Whenever you are asked make a change that is not tracked in a GitHub issue (e.g.
 2. After applying and verifying the code changes, stage and commit all changes with a clear conventional commit message.
 3. Push the new branch to `origin`.
 4. Use the GitHub tool/MCP to open a pull request against `main` with a summary of the changes and assign it to yourself.
+5. Any follow up changes requested during the review should be made in the same branch/PR and pushed to `origin` in a new commit.
