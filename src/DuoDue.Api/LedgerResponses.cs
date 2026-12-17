@@ -6,17 +6,32 @@ internal static class LedgerResponses
 {
     public static LedgerResponse ToResponse(DebtLedger ledger)
     {
-        var entries = ledger.Entries
-            .Select(ToEntryResponse)
+        var settlementsById = ledger.Settlements.ToDictionary(settlement => settlement.Id);
+        var expensesByParticipant = Enum.GetValues<Participant>()
+            .Select(participant => new ParticipantExpensesResponse(
+                participant.ToString(),
+                ledger.Expenses
+                    .Where(expense => expense.PaidBy == participant)
+                    .OrderByDescending(expense => expense.RecordedAt)
+                    .Select(expense => new ExpenseResponse(
+                        expense.Id,
+                        expense.Description,
+                        expense.Amount,
+                        expense.PaidBy.ToString(),
+                        expense.RecordedAt,
+                        expense.SettlementId is { } settlementId ? settlementsById[settlementId].Date : null))
+                    .ToArray()))
             .ToArray();
 
-        var entriesByParticipant = Enum.GetValues<Participant>()
-            .Select(participant => new ParticipantLedgerResponse(
-                participant.ToString(),
-                entries
-                    .Where(entry => entry.PaidBy == participant.ToString())
-                    .OrderByDescending(entry => entry.RecordedAt)
-                    .ToArray()))
+        var settlements = ledger.Settlements
+            .OrderByDescending(settlement => settlement.Date)
+            .Select(settlement => new SettlementResponse(
+                settlement.Id,
+                $"{settlement.PaidBy} settled debt",
+                settlement.PaidBy.ToString(),
+                settlement.PaidTo.ToString(),
+                settlement.Amount,
+                settlement.Date))
             .ToArray();
 
         var debt = ledger.CurrentDebt is { } currentDebt
@@ -26,31 +41,7 @@ internal static class LedgerResponses
                 currentDebt.Amount)
             : null;
 
-        return new LedgerResponse(debt, entriesByParticipant);
-    }
-
-    private static LedgerEntryResponse ToEntryResponse(LedgerEntry entry)
-    {
-        return entry switch
-        {
-            Expense expense => new LedgerEntryResponse(
-                expense.Id,
-                "Expense",
-                expense.RecordedAt,
-                expense.Description,
-                expense.Amount,
-                expense.PaidBy.ToString(),
-                null),
-            Settlement settlement => new LedgerEntryResponse(
-                settlement.Id,
-                "Settlement",
-                settlement.RecordedAt,
-                $"{settlement.PaidBy} paid {settlement.PaidTo}",
-                settlement.Amount,
-                settlement.PaidBy.ToString(),
-                settlement.PaidTo.ToString()),
-            _ => throw new NotSupportedException($"Ledger entry type '{entry.GetType().Name}' is not supported.")
-        };
+        return new LedgerResponse(debt, expensesByParticipant, settlements);
     }
 }
 
@@ -58,19 +49,25 @@ internal sealed record ExpenseRequest(string? Description, decimal Amount, strin
 
 internal sealed record DebtResponse(string OwedBy, string OwedTo, decimal Amount);
 
-internal sealed record LedgerEntryResponse(
+internal sealed record ExpenseResponse(
     Guid Id,
-    string Type,
-    DateTime RecordedAt,
     string Description,
     decimal Amount,
     string PaidBy,
-    string? PaidTo);
+    DateTime RecordedAt,
+    DateTime? SettledOn);
 
-internal sealed record ParticipantLedgerResponse(
-    string Participant,
-    IReadOnlyList<LedgerEntryResponse> Entries);
+internal sealed record ParticipantExpensesResponse(string Participant, IReadOnlyList<ExpenseResponse> Expenses);
+
+internal sealed record SettlementResponse(
+    Guid Id,
+    string Description,
+    string PaidBy,
+    string PaidTo,
+    decimal Amount,
+    DateTime Date);
 
 internal sealed record LedgerResponse(
     DebtResponse? CurrentDebt,
-    IReadOnlyList<ParticipantLedgerResponse> EntriesByParticipant);
+    IReadOnlyList<ParticipantExpensesResponse> ExpensesByParticipant,
+    IReadOnlyList<SettlementResponse> Settlements);

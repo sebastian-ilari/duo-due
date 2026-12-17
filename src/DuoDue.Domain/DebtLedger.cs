@@ -4,37 +4,49 @@ namespace DuoDue.Domain;
 
 public sealed class DebtLedger
 {
-    private readonly List<LedgerEntry> entries = [];
-    private readonly ReadOnlyCollection<LedgerEntry> readOnlyEntries;
+    private readonly List<Expense> expenses = [];
+    private readonly List<Settlement> settlements = [];
+    private readonly ReadOnlyCollection<Expense> readOnlyExpenses;
+    private readonly ReadOnlyCollection<Settlement> readOnlySettlements;
     private decimal balance;
 
     public DebtLedger()
-        : this(Array.Empty<LedgerEntry>(), null)
+        : this(Array.Empty<Expense>(), Array.Empty<Settlement>(), null)
     {
     }
 
-    public DebtLedger(IEnumerable<LedgerEntry> entries, Debt? currentDebt)
+    public DebtLedger(IEnumerable<Expense> expenses, IEnumerable<Settlement> settlements, Debt? currentDebt)
     {
-        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(expenses);
+        ArgumentNullException.ThrowIfNull(settlements);
 
-        var restoredEntries = entries.ToList();
-        if (restoredEntries.Any(entry => entry is null))
+        var restoredExpenses = expenses.ToList();
+        if (restoredExpenses.Any(expense => expense is null))
         {
-            throw new ArgumentException("The ledger history cannot contain null entries.", nameof(entries));
+            throw new ArgumentException("The expense history cannot contain null expenses.", nameof(expenses));
         }
 
-        this.entries.AddRange(restoredEntries);
+        var restoredSettlements = settlements.ToList();
+        if (restoredSettlements.Any(settlement => settlement is null))
+        {
+            throw new ArgumentException("The settlement history cannot contain null settlements.", nameof(settlements));
+        }
+
+        this.expenses.AddRange(restoredExpenses);
+        this.settlements.AddRange(restoredSettlements);
         balance = currentDebt switch
         {
             { OwedTo: Participant.Effro } => currentDebt.Amount,
             { OwedTo: Participant.Seb } => -currentDebt.Amount,
             _ => 0m
         };
-        readOnlyEntries = this.entries.AsReadOnly();
+        readOnlyExpenses = this.expenses.AsReadOnly();
+        readOnlySettlements = this.settlements.AsReadOnly();
     }
 
-    /// <summary>The retained history and the current debt balance, updated as entries are recorded.</summary>
-    public IReadOnlyList<LedgerEntry> Entries => readOnlyEntries;
+    public IReadOnlyList<Expense> Expenses => readOnlyExpenses;
+
+    public IReadOnlyList<Settlement> Settlements => readOnlySettlements;
 
     public Debt? CurrentDebt => balance switch
     {
@@ -47,7 +59,7 @@ public sealed class DebtLedger
     {
         var expense = new Expense(description, amount, paidBy, recordedAt);
 
-        entries.Add(expense);
+        expenses.Add(expense);
         balance += GetExpenseContribution(expense);
 
         return expense;
@@ -58,7 +70,15 @@ public sealed class DebtLedger
         var settlement = new Settlement(paidBy, paidTo, amount, recordedAt);
         var updatedBalance = paidTo == Participant.Effro ? balance - amount : balance + amount;
 
-        entries.Add(settlement);
+        settlements.Add(settlement);
+        for (var index = 0; index < expenses.Count; index++)
+        {
+            if (expenses[index].SettlementId is null)
+            {
+                expenses[index] = expenses[index].AssociateWithSettlement(settlement.Id);
+            }
+        }
+
         balance = updatedBalance;
 
         return settlement;
@@ -66,16 +86,16 @@ public sealed class DebtLedger
 
     public Expense? UpdateExpense(Guid id, string description, decimal amount, Participant paidBy)
     {
-        var index = entries.FindIndex(entry => entry.Id == id && entry is Expense);
+        var index = expenses.FindIndex(expense => expense.Id == id && expense.SettlementId is null);
         if (index < 0)
         {
             return null;
         }
 
-        var previousExpense = (Expense)entries[index];
+        var previousExpense = expenses[index];
         var updatedExpense = new Expense(description, amount, paidBy, previousExpense.RecordedAt, id);
 
-        entries[index] = updatedExpense;
+        expenses[index] = updatedExpense;
         balance += GetExpenseContribution(updatedExpense) - GetExpenseContribution(previousExpense);
 
         return updatedExpense;
@@ -83,15 +103,15 @@ public sealed class DebtLedger
 
     public bool RemoveExpense(Guid id)
     {
-        var index = entries.FindIndex(entry => entry.Id == id && entry is Expense);
+        var index = expenses.FindIndex(expense => expense.Id == id && expense.SettlementId is null);
         if (index < 0)
         {
             return false;
         }
 
-        var expense = (Expense)entries[index];
+        var expense = expenses[index];
         balance -= GetExpenseContribution(expense);
-        entries.RemoveAt(index);
+        expenses.RemoveAt(index);
 
         return true;
     }

@@ -16,7 +16,7 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261211182222_RemoveLedgerEntryPosition";
+    public override string LastMigrationId => "20261217174815_InitialPostgresPersistence";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,7 +27,7 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedDebtLedger", b =>
+        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedBalance", b =>
             {
                 var id = b.Property<int>("Id")
                     .ValueGeneratedOnAdd()
@@ -47,81 +47,85 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.ToTable("debt_ledger", t =>
+                b.ToTable("balance", t =>
                     {
-                        t.HasCheckConstraint("ck_debt_ledger_current_debt", "(\"CurrentDebtOwedBy\" IS NULL AND \"CurrentDebtOwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"CurrentDebtOwedBy\" IS NOT NULL AND \"CurrentDebtOwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"CurrentDebtOwedBy\" <> \"CurrentDebtOwedTo\")");
+                        t.HasCheckConstraint("ck_balance_current_debt", "(\"CurrentDebtOwedBy\" IS NULL AND \"CurrentDebtOwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"CurrentDebtOwedBy\" IS NOT NULL AND \"CurrentDebtOwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"CurrentDebtOwedBy\" <> \"CurrentDebtOwedTo\")");
 
-                        t.HasCheckConstraint("ck_debt_ledger_singleton", "\"Id\" = 1");
+                        t.HasCheckConstraint("ck_balance_singleton", "\"Id\" = 1");
                     });
             });
 
-        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedLedgerEntry", b =>
+        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedExpense", b =>
             {
-                var id = b.Property<long>("Id")
+                b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("bigint");
-
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+                    .HasColumnType("uuid");
 
                 b.Property<decimal>("Amount")
                     .HasPrecision(18, 2)
                     .HasColumnType("numeric(18,2)");
 
                 b.Property<string>("Description")
+                    .IsRequired()
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)");
 
-                b.Property<Guid>("EntryId")
-                    .HasColumnType("uuid");
-
-                b.Property<string>("EntryType")
-                    .IsRequired()
-                    .HasMaxLength(16)
-                    .HasColumnType("character varying(16)");
-
-                b.Property<int>("LedgerId")
-                    .HasColumnType("integer");
-
                 b.Property<short>("PaidBy")
-                    .HasColumnType("smallint");
-
-                b.Property<short?>("PaidTo")
                     .HasColumnType("smallint");
 
                 b.Property<DateTime>("RecordedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<Guid?>("SettlementId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
-                b.HasIndex("EntryId")
-                    .IsUnique();
+                b.HasIndex("SettlementId");
 
-                b.HasIndex("LedgerId");
-
-                b.ToTable("debt_ledger_entry", t =>
+                b.ToTable("expenses", t =>
                     {
-                        t.HasCheckConstraint("ck_debt_ledger_entry_amount", "\"Amount\" > 0");
+                        t.HasCheckConstraint("ck_expenses_amount", "\"Amount\" > 0");
 
-                        t.HasCheckConstraint("ck_debt_ledger_entry_participants", "(\"PaidBy\" IN (0, 1)) AND (\"PaidTo\" IS NULL OR (\"PaidTo\" IN (0, 1) AND \"PaidTo\" <> \"PaidBy\"))");
-
-                        t.HasCheckConstraint("ck_debt_ledger_entry_shape", "(\"EntryType\" = 'Expense' AND \"Description\" IS NOT NULL AND \"PaidTo\" IS NULL) OR (\"EntryType\" = 'Settlement' AND \"Description\" IS NULL AND \"PaidTo\" IS NOT NULL)");
-
-                        t.HasCheckConstraint("ck_debt_ledger_entry_type", "\"EntryType\" IN ('Expense', 'Settlement')");
+                        t.HasCheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (0, 1)");
                     });
             });
 
-        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedLedgerEntry", b =>
+        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedSettlement", b =>
             {
-                b.HasOne("DuoDue.Infrastructure.Persistence.PersistedDebtLedger", null)
-                    .WithMany("Entries")
-                    .HasForeignKey("LedgerId")
-                    .OnDelete(DeleteBehavior.Cascade)
-                    .IsRequired();
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<decimal>("Amount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("numeric(18,2)");
+
+                b.Property<DateTime>("Date")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<short>("PaidBy")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("PaidTo")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.ToTable("settlements", t =>
+                    {
+                        t.HasCheckConstraint("ck_settlements_amount", "\"Amount\" > 0");
+
+                        t.HasCheckConstraint("ck_settlements_participants", "\"PaidBy\" IN (0, 1) AND \"PaidTo\" IN (0, 1) AND \"PaidBy\" <> \"PaidTo\"");
+                    });
             });
 
-        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedDebtLedger", b =>
+        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedExpense", b =>
             {
-                b.Navigation("Entries");
+                b.HasOne("DuoDue.Infrastructure.Persistence.PersistedSettlement", null)
+                    .WithMany()
+                    .HasForeignKey("SettlementId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 #pragma warning restore 612, 618
     }

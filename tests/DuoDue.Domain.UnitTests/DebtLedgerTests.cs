@@ -70,7 +70,9 @@ public sealed class DebtLedgerTests
         Assert.That(settlement.PaidBy, Is.EqualTo(Participant.Seb));
         Assert.That(settlement.PaidTo, Is.EqualTo(Participant.Effro));
         Assert.That(settlement.Amount, Is.EqualTo(7.25m));
-        Assert.That(ledger.Entries[1], Is.SameAs(settlement));
+        Assert.That(settlement.Date, Is.EqualTo(RecordedAt));
+        Assert.That(ledger.Settlements, Is.EqualTo(new[] { settlement }));
+        Assert.That(ledger.Expenses[0].SettlementId, Is.EqualTo(settlement.Id));
     }
 
     [Test]
@@ -98,16 +100,17 @@ public sealed class DebtLedgerTests
     [Test]
     public void DebtLedger_WhenRestoredWithDebtSnapshot_UsesSnapshotForSubsequentEntries()
     {
-        LedgerEntry[] history =
+        var settlement = new Settlement(Participant.Seb, Participant.Effro, 7.25m, RecordedAt);
+        Expense[] expenses =
         [
-            new Expense("Groceries", 20m, Participant.Effro, RecordedAt),
-            new Settlement(Participant.Seb, Participant.Effro, 7.25m, RecordedAt)
+            new Expense("Groceries", 20m, Participant.Effro, RecordedAt, settlementId: settlement.Id)
         ];
-        var ledger = new DebtLedger(history, new Debt(Participant.Seb, Participant.Effro, 12.75m));
+        var ledger = new DebtLedger(expenses, [settlement], new Debt(Participant.Seb, Participant.Effro, 12.75m));
 
         ledger.RecordExpense("Coffee", 2.75m, Participant.Seb, RecordedAt);
 
-        Assert.That(ledger.Entries.Count, Is.EqualTo(3));
+        Assert.That(ledger.Expenses.Count, Is.EqualTo(2));
+        Assert.That(ledger.Settlements.Count, Is.EqualTo(1));
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 11.37m);
     }
 
@@ -136,7 +139,7 @@ public sealed class DebtLedgerTests
         var removed = ledger.RemoveExpense(expense.Id);
 
         Assert.That(removed, Is.True);
-        Assert.That(ledger.Entries.Count, Is.EqualTo(1));
+        Assert.That(ledger.Expenses.Count, Is.EqualTo(1));
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 5m);
     }
 
@@ -149,8 +152,37 @@ public sealed class DebtLedgerTests
         var updated = ledger.UpdateExpense(Guid.NewGuid(), "Updated", 5m, Participant.Seb);
 
         Assert.That(updated, Is.Null);
-        Assert.That(ledger.Entries.Count, Is.EqualTo(1));
+        Assert.That(ledger.Expenses.Count, Is.EqualTo(1));
         AssertDebt(ledger.CurrentDebt, Participant.Seb, Participant.Effro, 5m);
+    }
+
+    [Test]
+    public void UpdateExpense_WhenExpenseIsSettled_DoesNotChangeExpenseOrDebt()
+    {
+        var ledger = new DebtLedger();
+        var expense = ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
+        ledger.RecordSettlement(Participant.Seb, Participant.Effro, 5m, RecordedAt);
+
+        var updated = ledger.UpdateExpense(expense.Id, "Corrected", 6m, Participant.Seb);
+
+        Assert.That(updated, Is.Null);
+        Assert.That(ledger.Expenses[0].Description, Is.EqualTo("Groceries"));
+        Assert.That(ledger.CurrentDebt, Is.Null);
+    }
+
+    [Test]
+    public void RemoveExpense_WhenExpenseIsSettled_DoesNotChangeExpenseOrDebt()
+    {
+        var ledger = new DebtLedger();
+        var expense = ledger.RecordExpense("Groceries", 10m, Participant.Effro, RecordedAt);
+        ledger.RecordSettlement(Participant.Seb, Participant.Effro, 5m, RecordedAt);
+
+        var removed = ledger.RemoveExpense(expense.Id);
+
+        Assert.That(removed, Is.False);
+        Assert.That(ledger.Expenses.Count, Is.EqualTo(1));
+        Assert.That(ledger.Expenses[0].SettlementId, Is.Not.Null);
+        Assert.That(ledger.CurrentDebt, Is.Null);
     }
 
     [Test]
@@ -214,7 +246,7 @@ public sealed class DebtLedgerTests
             () => ledger.RecordExpense("", 10m, Participant.Effro, RecordedAt),
             Throws.TypeOf<ArgumentException>());
 
-        Assert.That(ledger.Entries.Count, Is.Zero);
+        Assert.That(ledger.Expenses.Count, Is.Zero);
         Assert.That(ledger.CurrentDebt, Is.Null);
     }
 
