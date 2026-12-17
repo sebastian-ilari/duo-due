@@ -4,7 +4,7 @@ using DuoDue.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Testcontainers.PostgreSql;
+using DuoDue.Api.IntegrationTests.TestHelpers;
 
 namespace DuoDue.Api.IntegrationTests;
 
@@ -12,25 +12,14 @@ namespace DuoDue.Api.IntegrationTests;
 [NonParallelizable]
 public sealed class PostgresDebtLedgerRepositoryTests
 {
-    private PostgreSqlContainer? postgres;
+    private PostgreSqlTestEnvironment? postgresEnvironment;
     private WebApplicationFactory<Program>? databaseApplication;
-    private string? previousConnectionString;
-    private string? previousAspNetCoreEnvironment;
-    private string? previousDotnetEnvironment;
 
     [OneTimeSetUp]
     public async Task InitializeFixtureAsync()
     {
-        previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSql");
-        previousAspNetCoreEnvironment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        previousDotnetEnvironment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
-
-        postgres = new PostgreSqlBuilder("postgres:19.0").Build();
-        await postgres.StartAsync();
-
-        Environment.SetEnvironmentVariable("ConnectionStrings__PostgreSql", postgres.GetConnectionString());
-        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", "Development");
-        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Development");
+        postgresEnvironment = new PostgreSqlTestEnvironment();
+        await postgresEnvironment.InitializeAsync();
 
         databaseApplication = new WebApplicationFactory<Program>();
     }
@@ -46,10 +35,6 @@ public sealed class PostgresDebtLedgerRepositoryTests
     [OneTimeTearDown]
     public async Task CleanupFixtureAsync()
     {
-        Environment.SetEnvironmentVariable("ConnectionStrings__PostgreSql", previousConnectionString);
-        Environment.SetEnvironmentVariable("ASPNETCORE_ENVIRONMENT", previousAspNetCoreEnvironment);
-        Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", previousDotnetEnvironment);
-
         try
         {
             if (databaseApplication is not null)
@@ -59,9 +44,9 @@ public sealed class PostgresDebtLedgerRepositoryTests
         }
         finally
         {
-            if (postgres is not null)
+            if (postgresEnvironment is not null)
             {
-                await postgres.DisposeAsync();
+                await postgresEnvironment.DisposeAsync();
             }
         }
     }

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using DuoDue.Api.IntegrationTests.TestHelpers;
 using DuoDue.Application.Interfaces;
 using DuoDue.Domain;
 using Microsoft.AspNetCore.Hosting;
@@ -20,16 +21,19 @@ public sealed class LedgerApiContractTests
     [SetUp]
     public void Initialize()
     {
-        previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSql");
+        previousConnectionString = Environment.GetEnvironmentVariable(
+            PostgreSqlTestEnvironment.ConnectionStringEnvironmentVariable);
         Environment.SetEnvironmentVariable(
-            "ConnectionStrings__PostgreSql",
+            PostgreSqlTestEnvironment.ConnectionStringEnvironmentVariable,
             "Host=localhost;Database=duo_due;Username=postgres");
     }
 
     [TearDown]
     public void Cleanup()
     {
-        Environment.SetEnvironmentVariable("ConnectionStrings__PostgreSql", previousConnectionString);
+        Environment.SetEnvironmentVariable(
+            PostgreSqlTestEnvironment.ConnectionStringEnvironmentVariable,
+            previousConnectionString);
     }
 
     [Test]
