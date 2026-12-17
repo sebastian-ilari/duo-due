@@ -6,8 +6,8 @@ using Testcontainers.PostgreSql;
 
 namespace DuoDue.Api.IntegrationTests;
 
-[TestClass]
-[DoNotParallelize]
+[TestFixture]
+[NonParallelizable]
 public sealed class LedgerEndpointsTests
 {
     private PostgreSqlContainer? postgres;
@@ -15,7 +15,7 @@ public sealed class LedgerEndpointsTests
     private string? previousAspNetCoreEnvironment;
     private string? previousDotnetEnvironment;
 
-    [TestInitialize]
+    [SetUp]
     public async Task InitializeAsync()
     {
         previousConnectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSql");
@@ -31,7 +31,7 @@ public sealed class LedgerEndpointsTests
         Environment.SetEnvironmentVariable("DOTNET_ENVIRONMENT", "Development");
     }
 
-    [TestCleanup]
+    [TearDown]
     public async Task CleanupAsync()
     {
         Environment.SetEnvironmentVariable("ConnectionStrings__PostgreSql", previousConnectionString);
@@ -44,8 +44,8 @@ public sealed class LedgerEndpointsTests
         }
     }
 
-    [TestMethod]
-    public async Task GetLedgerReturnsDebtAndHistoryGroupedByParticipant()
+    [Test]
+    public async Task GetLedger_WhenEntriesExist_ReturnsDebtAndHistoryGroupedByParticipant()
     {
         await using var application = new WebApplicationFactory<Program>();
         using var client = application.CreateClient();
@@ -53,28 +53,28 @@ public sealed class LedgerEndpointsTests
         using var addResponse = await client.PostAsJsonAsync(
             "/api/expenses",
             new { description = "Groceries", amount = 12.50m, paidBy = "Effro" });
-        Assert.AreEqual(HttpStatusCode.Created, addResponse.StatusCode);
+        Assert.That(addResponse.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
         using var response = await client.GetAsync("/api/ledger");
-        Assert.AreEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var debt = payload.RootElement.GetProperty("currentDebt");
-        Assert.AreEqual("Seb", debt.GetProperty("owedBy").GetString());
-        Assert.AreEqual("Effro", debt.GetProperty("owedTo").GetString());
-        Assert.AreEqual(6.25m, debt.GetProperty("amount").GetDecimal());
+        Assert.That(debt.GetProperty("owedBy").GetString(), Is.EqualTo("Seb"));
+        Assert.That(debt.GetProperty("owedTo").GetString(), Is.EqualTo("Effro"));
+        Assert.That(debt.GetProperty("amount").GetDecimal(), Is.EqualTo(6.25m));
 
         var participantEntries = payload.RootElement.GetProperty("entriesByParticipant");
-        Assert.AreEqual(2, participantEntries.GetArrayLength());
+        Assert.That(participantEntries.GetArrayLength(), Is.EqualTo(2));
         var effroEntries = participantEntries[0].GetProperty("entries");
-        Assert.AreEqual(1, effroEntries.GetArrayLength());
-        Assert.AreEqual("Groceries", effroEntries[0].GetProperty("description").GetString());
-        Assert.AreEqual("Effro", effroEntries[0].GetProperty("paidBy").GetString());
-        Assert.IsTrue(Guid.TryParse(effroEntries[0].GetProperty("id").GetString(), out _));
+        Assert.That(effroEntries.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(effroEntries[0].GetProperty("description").GetString(), Is.EqualTo("Groceries"));
+        Assert.That(effroEntries[0].GetProperty("paidBy").GetString(), Is.EqualTo("Effro"));
+        Assert.That(Guid.TryParse(effroEntries[0].GetProperty("id").GetString(), out _), Is.True);
     }
 
-    [TestMethod]
-    public async Task AddExpenseRejectsInvalidDescriptionAmountAndParticipant()
+    [Test]
+    public async Task AddExpense_WhenDescriptionAmountOrParticipantIsInvalid_ReturnsBadRequest()
     {
         await using var application = new WebApplicationFactory<Program>();
         using var client = application.CreateClient();
@@ -89,32 +89,32 @@ public sealed class LedgerEndpointsTests
             "/api/expenses",
             new { description = "Coffee", amount = 2m, paidBy = "Other" });
 
-        Assert.AreEqual(HttpStatusCode.BadRequest, invalidDescription.StatusCode);
-        Assert.AreEqual(HttpStatusCode.BadRequest, invalidAmount.StatusCode);
-        Assert.AreEqual(HttpStatusCode.BadRequest, invalidParticipant.StatusCode);
+        Assert.That(invalidDescription.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(invalidAmount.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+        Assert.That(invalidParticipant.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [TestMethod]
-    public async Task SettlementPaysTheFullDebtAndPersistsSettlementHistory()
+    [Test]
+    public async Task SettleDebt_WhenDebtExists_PaysFullDebtAndPersistsSettlementHistory()
     {
         await using var application = new WebApplicationFactory<Program>();
         using var client = application.CreateClient();
         using var addResponse = await client.PostAsJsonAsync(
             "/api/expenses",
             new { description = "Dinner", amount = 30m, paidBy = "Seb" });
-        Assert.AreEqual(HttpStatusCode.Created, addResponse.StatusCode);
+        Assert.That(addResponse.StatusCode, Is.EqualTo(HttpStatusCode.Created));
 
         using var settlementResponse = await client.PostAsync("/api/settlements", content: null);
-        Assert.AreEqual(HttpStatusCode.OK, settlementResponse.StatusCode);
+        Assert.That(settlementResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         using (var payload = JsonDocument.Parse(await settlementResponse.Content.ReadAsStringAsync()))
         {
-            Assert.AreEqual(JsonValueKind.Null, payload.RootElement.GetProperty("currentDebt").ValueKind);
+            Assert.That(payload.RootElement.GetProperty("currentDebt").ValueKind, Is.EqualTo(JsonValueKind.Null));
             var effroEntries = payload.RootElement.GetProperty("entriesByParticipant")[0].GetProperty("entries");
-            Assert.AreEqual(1, effroEntries.GetArrayLength());
-            Assert.AreEqual("Settlement", effroEntries[0].GetProperty("type").GetString());
-            Assert.AreEqual("Effro paid Seb", effroEntries[0].GetProperty("description").GetString());
-            Assert.AreEqual(15m, effroEntries[0].GetProperty("amount").GetDecimal());
+            Assert.That(effroEntries.GetArrayLength(), Is.EqualTo(1));
+            Assert.That(effroEntries[0].GetProperty("type").GetString(), Is.EqualTo("Settlement"));
+            Assert.That(effroEntries[0].GetProperty("description").GetString(), Is.EqualTo("Effro paid Seb"));
+            Assert.That(effroEntries[0].GetProperty("amount").GetDecimal(), Is.EqualTo(15m));
         }
 
         await using var reopenedApplication = new WebApplicationFactory<Program>();
@@ -124,24 +124,24 @@ public sealed class LedgerEndpointsTests
         var persistedGroups = persistedPayload.RootElement.GetProperty("entriesByParticipant");
         var persistedEffroEntries = persistedGroups[0].GetProperty("entries");
         var persistedSebEntries = persistedGroups[1].GetProperty("entries");
-        Assert.AreEqual(1, persistedEffroEntries.GetArrayLength());
-        Assert.AreEqual(1, persistedSebEntries.GetArrayLength());
-        Assert.AreEqual(JsonValueKind.Null, persistedPayload.RootElement.GetProperty("currentDebt").ValueKind);
+        Assert.That(persistedEffroEntries.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(persistedSebEntries.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(persistedPayload.RootElement.GetProperty("currentDebt").ValueKind, Is.EqualTo(JsonValueKind.Null));
     }
 
-    [TestMethod]
-    public async Task SettlementWithoutDebtReturnsConflict()
+    [Test]
+    public async Task SettleDebt_WhenNoDebtExists_ReturnsConflict()
     {
         await using var application = new WebApplicationFactory<Program>();
         using var client = application.CreateClient();
 
         using var response = await client.PostAsync("/api/settlements", content: null);
 
-        Assert.AreEqual(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
     }
 
-    [TestMethod]
-    public async Task ExpensesCanBeEditedAndDeletedByStableId()
+    [Test]
+    public async Task EditAndDeleteExpense_WhenIdIsStable_UpdatesAndRemovesExpense()
     {
         await using var application = new WebApplicationFactory<Program>();
         using var client = application.CreateClient();
@@ -154,24 +154,24 @@ public sealed class LedgerEndpointsTests
             .GetProperty("entries")[0]
             .GetProperty("id")
             .GetString();
-        Assert.IsNotNull(id);
+        Assert.That(id, Is.Not.Null);
 
         using var updateResponse = await client.PutAsJsonAsync(
             $"/api/expenses/{id}",
             new { description = "Groceries corrected", amount = 6m, paidBy = "Seb" });
-        Assert.AreEqual(HttpStatusCode.OK, updateResponse.StatusCode);
+        Assert.That(updateResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
         using var updatePayload = JsonDocument.Parse(await updateResponse.Content.ReadAsStringAsync());
         var updatedDebt = updatePayload.RootElement.GetProperty("currentDebt");
-        Assert.AreEqual("Effro", updatedDebt.GetProperty("owedBy").GetString());
-        Assert.AreEqual("Seb", updatedDebt.GetProperty("owedTo").GetString());
-        Assert.AreEqual(3m, updatedDebt.GetProperty("amount").GetDecimal());
+        Assert.That(updatedDebt.GetProperty("owedBy").GetString(), Is.EqualTo("Effro"));
+        Assert.That(updatedDebt.GetProperty("owedTo").GetString(), Is.EqualTo("Seb"));
+        Assert.That(updatedDebt.GetProperty("amount").GetDecimal(), Is.EqualTo(3m));
 
         using var deleteResponse = await client.DeleteAsync($"/api/expenses/{id}");
-        Assert.AreEqual(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+        Assert.That(deleteResponse.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
 
         using var ledgerResponse = await client.GetAsync("/api/ledger");
         using var ledgerPayload = JsonDocument.Parse(await ledgerResponse.Content.ReadAsStringAsync());
-        Assert.AreEqual(JsonValueKind.Null, ledgerPayload.RootElement.GetProperty("currentDebt").ValueKind);
+        Assert.That(ledgerPayload.RootElement.GetProperty("currentDebt").ValueKind, Is.EqualTo(JsonValueKind.Null));
     }
 }
