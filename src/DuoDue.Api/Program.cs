@@ -15,7 +15,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<LedgerDbContext>();
+    var dbContext = scope.ServiceProvider.GetRequiredService<DuoDueDbContext>();
     await dbContext.Database.MigrateAsync();
     app.MapOpenApi();
 }

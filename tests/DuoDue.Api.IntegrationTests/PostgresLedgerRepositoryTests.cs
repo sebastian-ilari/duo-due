@@ -154,7 +154,7 @@ public sealed class PostgresLedgerRepositoryTests
         var repository = scope.ServiceProvider.GetRequiredService<ILedgerRepository>();
         await repository.SaveAsync(ledger);
 
-        var dbContext = scope.ServiceProvider.GetRequiredService<LedgerDbContext>();
+        var dbContext = scope.ServiceProvider.GetRequiredService<DuoDueDbContext>();
         var connection = dbContext.Database.GetDbConnection();
         await dbContext.Database.OpenConnectionAsync();
 

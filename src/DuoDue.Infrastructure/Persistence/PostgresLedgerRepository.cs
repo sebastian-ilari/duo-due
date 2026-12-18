@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DuoDue.Infrastructure.Persistence;
 
-internal sealed class PostgresLedgerRepository(LedgerDbContext dbContext) : ILedgerRepository
+internal sealed class PostgresLedgerRepository(DuoDueDbContext dbContext) : ILedgerRepository
 {
-    private const int BalanceId = 1;
+    private static readonly Guid BalanceId = Guid.Parse("00000000-0000-0000-0000-000000000001");
 
     public async Task<Ledger> LoadAsync(CancellationToken cancellationToken = default)
     {
@@ -98,14 +98,14 @@ internal sealed class PostgresLedgerRepository(LedgerDbContext dbContext) : ILed
     {
         if (storedBalance.OwedBy is null &&
             storedBalance.OwedTo is null &&
-            storedBalance.CurrentDebtAmount is null)
+            storedBalance.Amount is null)
         {
             return null;
         }
 
         if (storedBalance.OwedBy is not { } owedBy ||
             storedBalance.OwedTo is not { } owedTo ||
-            storedBalance.CurrentDebtAmount is not { } amount)
+            storedBalance.Amount is not { } amount)
         {
             throw new InvalidOperationException("The persisted debt snapshot is incomplete.");
         }
@@ -138,7 +138,7 @@ internal sealed class PostgresLedgerRepository(LedgerDbContext dbContext) : ILed
     {
         storedBalance.OwedBy = balance?.OwedBy;
         storedBalance.OwedTo = balance?.OwedTo;
-        storedBalance.CurrentDebtAmount = balance?.Amount;
+        storedBalance.Amount = balance?.Amount;
     }
 
     private static PersistedExpense ToPersistedExpense(Expense expense, PersistedExpense? persistedExpense = null)

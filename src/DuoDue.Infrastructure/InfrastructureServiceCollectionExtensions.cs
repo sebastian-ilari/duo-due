@@ -21,7 +21,7 @@ public static class InfrastructureServiceCollectionExtensions
             throw new InvalidOperationException("The PostgreSql connection string is not configured.");
         }
 
-        services.AddDbContext<LedgerDbContext>(options => options.UseNpgsql(connectionString));
+        services.AddDbContext<DuoDueDbContext>(options => options.UseNpgsql(connectionString));
         services.AddScoped<ILedgerRepository, PostgresLedgerRepository>();
 
         return services;

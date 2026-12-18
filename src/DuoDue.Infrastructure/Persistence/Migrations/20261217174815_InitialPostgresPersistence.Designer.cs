@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace DuoDue.Infrastructure.Persistence.Migrations;
 
-[DbContext(typeof(LedgerDbContext))]
+[DbContext(typeof(DuoDueDbContext))]
 [Migration("20261217174815_InitialPostgresPersistence")]
 partial class _20261217174815_InitialPostgresPersistence
 {
@@ -27,13 +27,11 @@ partial class _20261217174815_InitialPostgresPersistence
 
         modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedBalance", b =>
             {
-                var id = b.Property<int>("Id")
+                b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
-                    .HasColumnType("integer");
+                    .HasColumnType("uuid");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
-
-                b.Property<decimal?>("CurrentDebtAmount")
+                b.Property<decimal?>("Amount")
                     .HasPrecision(18, 2)
                     .HasColumnType("numeric(18,2)");
 
@@ -47,9 +45,9 @@ partial class _20261217174815_InitialPostgresPersistence
 
                 b.ToTable("balance", t =>
                     {
-                        t.HasCheckConstraint("ck_balance_current_debt", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
+                        t.HasCheckConstraint("ck_balance", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"Amount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"Amount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
 
-                        t.HasCheckConstraint("ck_balance_singleton", "\"Id\" = 1");
+                        t.HasCheckConstraint("ck_balance_singleton", "\"Id\" = '00000000-0000-0000-0000-000000000001'");
                     });
             });
 

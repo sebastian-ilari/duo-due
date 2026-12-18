@@ -16,17 +16,16 @@ public partial class _20261217174815_InitialPostgresPersistence : Migration
             name: "balance",
             columns: table => new
             {
-                Id = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
                 OwedBy = table.Column<short>(type: "smallint", nullable: true),
                 OwedTo = table.Column<short>(type: "smallint", nullable: true),
-                CurrentDebtAmount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true)
+                Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true)
             },
             constraints: table =>
             {
                 table.PrimaryKey("PK_balance", x => x.Id);
-                table.CheckConstraint("ck_balance_current_debt", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
-                table.CheckConstraint("ck_balance_singleton", "\"Id\" = 1");
+                table.CheckConstraint("ck_balance", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"Amount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"Amount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
+                table.CheckConstraint("ck_balance_singleton", "\"Id\" = '00000000-0000-0000-0000-000000000001'");
             });
 
         migrationBuilder.CreateTable(
