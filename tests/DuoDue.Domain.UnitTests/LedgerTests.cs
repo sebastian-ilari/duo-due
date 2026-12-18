@@ -59,42 +59,20 @@ public sealed class LedgerTests
     }
 
     [Test]
-    public void RecordSettlement_WhenBalanceExists_ReducesBalanceAndRetainsPaymentDetails()
+    public void RecordSettlement_WhenBalanceExists_ClearsDebtAndRetainsPaymentDetails()
     {
         var ledger = new Ledger();
         ledger.RecordExpense("Groceries", 20m, User.Effro, RecordedAt);
 
-        var settlement = ledger.RecordSettlement(User.Seb, User.Effro, 7.25m, RecordedAt);
+        var settlement = ledger.RecordSettlement(User.Seb, User.Effro, 10m, RecordedAt);
 
-        AssertBalance(ledger.Balance, User.Seb, User.Effro, 2.75m);
+        Assert.That(ledger.Balance, Is.Null);
         Assert.That(settlement.PaidBy, Is.EqualTo(User.Seb));
         Assert.That(settlement.PaidTo, Is.EqualTo(User.Effro));
-        Assert.That(settlement.Amount, Is.EqualTo(7.25m));
+        Assert.That(settlement.Amount, Is.EqualTo(10m));
         Assert.That(settlement.Date, Is.EqualTo(RecordedAt));
         Assert.That(ledger.Settlements, Is.EqualTo(new[] { settlement }));
         Assert.That(ledger.Expenses[0].SettlementId, Is.EqualTo(settlement.Id));
-    }
-
-    [Test]
-    public void RecordSettlement_WhenBalanceIsFullyPaid_ReportsNoBalance()
-    {
-        var ledger = new Ledger();
-        ledger.RecordExpense("Groceries", 20m, User.Effro, RecordedAt);
-
-        ledger.RecordSettlement(User.Seb, User.Effro, 10m, RecordedAt);
-
-        Assert.That(ledger.Balance, Is.Null);
-    }
-
-    [Test]
-    public void RecordSettlement_WhenPaymentExceedsBalance_ReversesBalanceDirection()
-    {
-        var ledger = new Ledger();
-        ledger.RecordExpense("Groceries", 20m, User.Effro, RecordedAt);
-
-        ledger.RecordSettlement(User.Seb, User.Effro, 12.50m, RecordedAt);
-
-        AssertBalance(ledger.Balance, User.Effro, User.Seb, 2.50m);
     }
 
     [Test]
@@ -107,12 +85,12 @@ public sealed class LedgerTests
         ];
         var ledger = new Ledger(expenses, [settlement]);
 
-        AssertBalance(ledger.Balance, User.Seb, User.Effro, 2.75m);
+        Assert.That(ledger.Balance, Is.Null);
         ledger.RecordExpense("Coffee", 2.75m, User.Seb, RecordedAt);
 
         Assert.That(ledger.Expenses.Count, Is.EqualTo(2));
         Assert.That(ledger.Settlements.Count, Is.EqualTo(1));
-        AssertBalance(ledger.Balance, User.Seb, User.Effro, 1.37m);
+        AssertBalance(ledger.Balance, User.Effro, User.Seb, 1.38m);
     }
 
     [Test]

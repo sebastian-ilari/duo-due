@@ -79,7 +79,7 @@ public sealed class PostgresLedgerRepositoryTests
             Assert.That(restoredLedger.Settlements.Count, Is.EqualTo(1));
             Assert.That(restoredLedger.Expenses[0].Id, Is.EqualTo(ledger.Expenses[0].Id));
             Assert.That(restoredLedger.Settlements[0].Id, Is.EqualTo(ledger.Settlements[0].Id));
-            AssertBalance(restoredLedger.Balance, User.Seb, User.Effro, 2.75m);
+            Assert.That(restoredLedger.Balance, Is.Null);
 
             var expense = restoredLedger.Expenses[0];
             Assert.That(expense.Description, Is.EqualTo("Groceries"));
@@ -107,7 +107,7 @@ public sealed class PostgresLedgerRepositoryTests
 
             Assert.That(restoredLedger.Expenses.Count, Is.EqualTo(2));
             Assert.That(restoredLedger.Settlements.Count, Is.EqualTo(1));
-            AssertBalance(restoredLedger.Balance, User.Seb, User.Effro, 1.37m);
+            AssertBalance(restoredLedger.Balance, User.Effro, User.Seb, 1.38m);
         }
     }
 

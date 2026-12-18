@@ -45,8 +45,9 @@ public sealed class Ledger
     {
         get
         {
-            var currentBalance = expenses.Sum(GetExpenseContribution) +
-                                settlements.Sum(GetSettlementContribution);
+            var currentBalance = expenses
+                .Where(expense => expense.SettlementId is null)
+                .Sum(GetExpenseContribution);
 
             return currentBalance switch
             {
@@ -117,10 +118,5 @@ public sealed class Ledger
     {
         var halfAmount = decimal.Round(expense.Amount / 2m, 2, MidpointRounding.AwayFromZero);
         return expense.PaidBy == User.Effro ? halfAmount : -halfAmount;
-    }
-
-    private static decimal GetSettlementContribution(Settlement settlement)
-    {
-        return settlement.PaidTo == User.Effro ? -settlement.Amount : settlement.Amount;
     }
 }
