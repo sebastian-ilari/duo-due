@@ -12,7 +12,7 @@ Content-Type: application/json
 {
   "description": "Groceries",
   "amount": 12.50,
-  "paidBy": "Effro"
+  "paidBy": 1
 }
 
 ###
@@ -23,7 +23,7 @@ Content-Type: application/json
 {
   "description": "Groceries updated",
   "amount": 15.00,
-  "paidBy": "Effro"
+  "paidBy": 1
 }
 
 ###

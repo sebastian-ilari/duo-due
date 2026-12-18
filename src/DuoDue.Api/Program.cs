@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddScoped<DebtLedgerService>();
+builder.Services.AddScoped<LedgerService>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
@@ -15,7 +15,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
     await using var scope = app.Services.CreateAsyncScope();
-    var dbContext = scope.ServiceProvider.GetRequiredService<DebtLedgerDbContext>();
+    var dbContext = scope.ServiceProvider.GetRequiredService<DuoDueDbContext>();
     await dbContext.Database.MigrateAsync();
     app.MapOpenApi();
 }

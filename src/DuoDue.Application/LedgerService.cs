@@ -3,17 +3,17 @@ using DuoDue.Domain;
 
 namespace DuoDue.Application;
 
-public sealed class DebtLedgerService(IDebtLedgerRepository repository)
+public sealed class LedgerService(ILedgerRepository repository)
 {
-    public Task<DebtLedger> GetAsync(CancellationToken cancellationToken = default)
+    public Task<Ledger> GetAsync(CancellationToken cancellationToken = default)
     {
         return repository.LoadAsync(cancellationToken);
     }
 
-    public async Task<DebtLedger> AddExpenseAsync(
+    public async Task<Ledger> AddExpenseAsync(
         string description,
         decimal amount,
-        Participant paidBy,
+        User paidBy,
         CancellationToken cancellationToken = default)
     {
         var ledger = await repository.LoadAsync(cancellationToken);
@@ -23,11 +23,11 @@ public sealed class DebtLedgerService(IDebtLedgerRepository repository)
         return await repository.LoadAsync(cancellationToken);
     }
 
-    public async Task<DebtLedger?> UpdateExpenseAsync(
+    public async Task<Ledger?> UpdateExpenseAsync(
         Guid id,
         string description,
         decimal amount,
-        Participant paidBy,
+        User paidBy,
         CancellationToken cancellationToken = default)
     {
         var ledger = await repository.LoadAsync(cancellationToken);
@@ -54,16 +54,16 @@ public sealed class DebtLedgerService(IDebtLedgerRepository repository)
         return true;
     }
 
-    public async Task<DebtLedger?> SettleCurrentDebtAsync(CancellationToken cancellationToken = default)
+    public async Task<Ledger?> SettleBalanceAsync(CancellationToken cancellationToken = default)
     {
         var ledger = await repository.LoadAsync(cancellationToken);
-        var debt = ledger.CurrentDebt;
-        if (debt is null)
+        var balance = ledger.Balance;
+        if (balance is null)
         {
             return null;
         }
 
-        ledger.RecordSettlement(debt.OwedBy, debt.OwedTo, debt.Amount, DateTime.UtcNow);
+        ledger.RecordSettlement(balance.OwedBy, balance.OwedTo, balance.Amount, DateTime.UtcNow);
         await repository.SaveAsync(ledger, cancellationToken);
 
         return await repository.LoadAsync(cancellationToken);

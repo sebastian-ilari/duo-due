@@ -3,9 +3,9 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace DuoDue.Infrastructure.Persistence;
 
-public sealed class DebtLedgerDbContextFactory : IDesignTimeDbContextFactory<DebtLedgerDbContext>
+public sealed class DuoDueDbContextFactory : IDesignTimeDbContextFactory<DuoDueDbContext>
 {
-    public DebtLedgerDbContext CreateDbContext(string[] args)
+    public DuoDueDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__PostgreSql");
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -14,10 +14,10 @@ public sealed class DebtLedgerDbContextFactory : IDesignTimeDbContextFactory<Deb
                 "Set the ConnectionStrings__PostgreSql environment variable before running EF Core tooling.");
         }
 
-        var options = new DbContextOptionsBuilder<DebtLedgerDbContext>()
+        var options = new DbContextOptionsBuilder<DuoDueDbContext>()
             .UseNpgsql(connectionString)
             .Options;
 
-        return new DebtLedgerDbContext(options);
+        return new DuoDueDbContext(options);
     }
 }

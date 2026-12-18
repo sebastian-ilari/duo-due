@@ -16,17 +16,16 @@ public partial class _20261217174815_InitialPostgresPersistence : Migration
             name: "balance",
             columns: table => new
             {
-                Id = table.Column<int>(type: "integer", nullable: false)
-                    .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
-                CurrentDebtOwedBy = table.Column<short>(type: "smallint", nullable: true),
-                CurrentDebtOwedTo = table.Column<short>(type: "smallint", nullable: true),
-                CurrentDebtAmount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true)
+                Id = table.Column<Guid>(type: "uuid", nullable: false),
+                OwedBy = table.Column<short>(type: "smallint", nullable: true),
+                OwedTo = table.Column<short>(type: "smallint", nullable: true),
+                Amount = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true)
             },
             constraints: table =>
             {
                 table.PrimaryKey("PK_balance", x => x.Id);
-                table.CheckConstraint("ck_balance_current_debt", "(\"CurrentDebtOwedBy\" IS NULL AND \"CurrentDebtOwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"CurrentDebtOwedBy\" IS NOT NULL AND \"CurrentDebtOwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"CurrentDebtOwedBy\" <> \"CurrentDebtOwedTo\")");
-                table.CheckConstraint("ck_balance_singleton", "\"Id\" = 1");
+                table.CheckConstraint("ck_balance", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"Amount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"Amount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
+                table.CheckConstraint("ck_balance_singleton", "\"Id\" = '00000000-0000-0000-0000-000000000001'");
             });
 
         migrationBuilder.CreateTable(
@@ -43,7 +42,7 @@ public partial class _20261217174815_InitialPostgresPersistence : Migration
             {
                 table.PrimaryKey("PK_settlements", x => x.Id);
                 table.CheckConstraint("ck_settlements_amount", "\"Amount\" > 0");
-                table.CheckConstraint("ck_settlements_participants", "\"PaidBy\" IN (0, 1) AND \"PaidTo\" IN (0, 1) AND \"PaidBy\" <> \"PaidTo\"");
+                table.CheckConstraint("ck_settlements_participants", "\"PaidBy\" IN (1, 2) AND \"PaidTo\" IN (1, 2) AND \"PaidBy\" <> \"PaidTo\"");
             });
 
         migrationBuilder.CreateTable(
@@ -61,7 +60,7 @@ public partial class _20261217174815_InitialPostgresPersistence : Migration
             {
                 table.PrimaryKey("PK_expenses", x => x.Id);
                 table.CheckConstraint("ck_expenses_amount", "\"Amount\" > 0");
-                table.CheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (0, 1)");
+                table.CheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (1, 2)");
                 table.ForeignKey(
                     name: "FK_expenses_settlements_SettlementId",
                     column: x => x.SettlementId,

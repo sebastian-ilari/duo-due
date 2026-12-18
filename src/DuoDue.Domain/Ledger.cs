@@ -2,7 +2,7 @@ using System.Collections.ObjectModel;
 
 namespace DuoDue.Domain;
 
-public sealed class DebtLedger
+public sealed class Ledger
 {
     private readonly List<Expense> expenses = [];
     private readonly List<Settlement> settlements = [];
@@ -10,12 +10,12 @@ public sealed class DebtLedger
     private readonly ReadOnlyCollection<Settlement> readOnlySettlements;
     private decimal balance;
 
-    public DebtLedger()
+    public Ledger()
         : this(Array.Empty<Expense>(), Array.Empty<Settlement>(), null)
     {
     }
 
-    public DebtLedger(IEnumerable<Expense> expenses, IEnumerable<Settlement> settlements, Debt? currentDebt)
+    public Ledger(IEnumerable<Expense> expenses, IEnumerable<Settlement> settlements, Balance? balanceSnapshot)
     {
         ArgumentNullException.ThrowIfNull(expenses);
         ArgumentNullException.ThrowIfNull(settlements);
@@ -34,10 +34,10 @@ public sealed class DebtLedger
 
         this.expenses.AddRange(restoredExpenses);
         this.settlements.AddRange(restoredSettlements);
-        balance = currentDebt switch
+        balance = balanceSnapshot switch
         {
-            { OwedTo: Participant.Effro } => currentDebt.Amount,
-            { OwedTo: Participant.Seb } => -currentDebt.Amount,
+            { OwedTo: User.Effro } => balanceSnapshot.Amount,
+            { OwedTo: User.Seb } => -balanceSnapshot.Amount,
             _ => 0m
         };
         readOnlyExpenses = this.expenses.AsReadOnly();
@@ -48,14 +48,14 @@ public sealed class DebtLedger
 
     public IReadOnlyList<Settlement> Settlements => readOnlySettlements;
 
-    public Debt? CurrentDebt => balance switch
+    public Balance? Balance => balance switch
     {
-        > 0 => new Debt(Participant.Seb, Participant.Effro, balance),
-        < 0 => new Debt(Participant.Effro, Participant.Seb, -balance),
+        > 0 => new Balance(User.Seb, User.Effro, balance),
+        < 0 => new Balance(User.Effro, User.Seb, -balance),
         _ => null
     };
 
-    public Expense RecordExpense(string description, decimal amount, Participant paidBy, DateTime recordedAt)
+    public Expense RecordExpense(string description, decimal amount, User paidBy, DateTime recordedAt)
     {
         var expense = new Expense(description, amount, paidBy, recordedAt);
 
@@ -65,10 +65,10 @@ public sealed class DebtLedger
         return expense;
     }
 
-    public Settlement RecordSettlement(Participant paidBy, Participant paidTo, decimal amount, DateTime recordedAt)
+    public Settlement RecordSettlement(User paidBy, User paidTo, decimal amount, DateTime recordedAt)
     {
         var settlement = new Settlement(paidBy, paidTo, amount, recordedAt);
-        var updatedBalance = paidTo == Participant.Effro ? balance - amount : balance + amount;
+        var updatedBalance = paidTo == User.Effro ? balance - amount : balance + amount;
 
         settlements.Add(settlement);
         foreach (var (expense, index) in expenses
@@ -84,7 +84,7 @@ public sealed class DebtLedger
         return settlement;
     }
 
-    public Expense? UpdateExpense(Guid id, string description, decimal amount, Participant paidBy)
+    public Expense? UpdateExpense(Guid id, string description, decimal amount, User paidBy)
     {
         var previousExpense = expenses
             .Where(expense => expense.Id == id && expense.SettlementId is null)
@@ -122,6 +122,6 @@ public sealed class DebtLedger
     private static decimal GetExpenseContribution(Expense expense)
     {
         var halfAmount = decimal.Round(expense.Amount / 2m, 2, MidpointRounding.AwayFromZero);
-        return expense.PaidBy == Participant.Effro ? halfAmount : -halfAmount;
+        return expense.PaidBy == User.Effro ? halfAmount : -halfAmount;
     }
 }
