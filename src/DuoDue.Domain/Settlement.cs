@@ -2,10 +2,10 @@ namespace DuoDue.Domain;
 
 public sealed record Settlement
 {
-    public Settlement(Participant paidBy, Participant paidTo, decimal amount, DateTime date, Guid? id = null)
+    public Settlement(        User paidBy, User paidTo, decimal amount, DateTime date, Guid? id = null)
     {
-        ParticipantValidation.EnsureDefined(paidBy, nameof(paidBy));
-        ParticipantValidation.EnsureDefined(paidTo, nameof(paidTo));
+        UserValidation.EnsureDefined(paidBy, nameof(paidBy));
+        UserValidation.EnsureDefined(paidTo, nameof(paidTo));
 
         if (paidBy == paidTo)
         {
@@ -23,9 +23,9 @@ public sealed record Settlement
 
     public Guid Id { get; }
 
-    public Participant PaidBy { get; }
+    public User PaidBy { get; }
 
-    public Participant PaidTo { get; }
+    public User PaidTo { get; }
 
     public decimal Amount { get; }
 

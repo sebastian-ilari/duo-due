@@ -10,8 +10,8 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 namespace DuoDue.Infrastructure.Persistence.Migrations;
 
-[DbContext(typeof(DebtLedgerDbContext))]
-partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
+[DbContext(typeof(LedgerDbContext))]
+partial class LedgerDbContextModelSnapshot : ModelSnapshot
 {
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
@@ -39,17 +39,17 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("numeric(18,2)");
 
-                b.Property<short?>("CurrentDebtOwedBy")
+                b.Property<short?>("OwedBy")
                     .HasColumnType("smallint");
 
-                b.Property<short?>("CurrentDebtOwedTo")
+                b.Property<short?>("OwedTo")
                     .HasColumnType("smallint");
 
                 b.HasKey("Id");
 
                 b.ToTable("balance", t =>
                     {
-                        t.HasCheckConstraint("ck_balance_current_debt", "(\"CurrentDebtOwedBy\" IS NULL AND \"CurrentDebtOwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"CurrentDebtOwedBy\" IS NOT NULL AND \"CurrentDebtOwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"CurrentDebtOwedBy\" <> \"CurrentDebtOwedTo\")");
+                        t.HasCheckConstraint("ck_balance_current_debt", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
 
                         t.HasCheckConstraint("ck_balance_singleton", "\"Id\" = 1");
                     });
@@ -87,7 +87,7 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_expenses_amount", "\"Amount\" > 0");
 
-                        t.HasCheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (0, 1)");
+                        t.HasCheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (1, 2)");
                     });
             });
 
@@ -116,7 +116,7 @@ partial class DebtLedgerDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("ck_settlements_amount", "\"Amount\" > 0");
 
-                        t.HasCheckConstraint("ck_settlements_participants", "\"PaidBy\" IN (0, 1) AND \"PaidTo\" IN (0, 1) AND \"PaidBy\" <> \"PaidTo\"");
+                        t.HasCheckConstraint("ck_settlements_participants", "\"PaidBy\" IN (1, 2) AND \"PaidTo\" IN (1, 2) AND \"PaidBy\" <> \"PaidTo\"");
                     });
             });
 

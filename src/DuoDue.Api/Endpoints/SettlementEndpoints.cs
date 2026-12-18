@@ -7,16 +7,16 @@ internal static class SettlementEndpoints
 {
     public static void MapSettlementEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/settlements", SettleCurrentDebtAsync)
-            .WithName("SettleCurrentDebt")
-            .WithSummary("Records payment of the full current debt.");
+        app.MapPost("/api/settlements", SettleBalanceAsync)
+            .WithName("SettleBalance")
+            .WithSummary("Records payment of the full current balance.");
     }
 
-    private static async Task<IResult> SettleCurrentDebtAsync(
-        DebtLedgerService service,
+    private static async Task<IResult> SettleBalanceAsync(
+        LedgerService service,
         CancellationToken cancellationToken)
     {
-        var ledger = await service.SettleCurrentDebtAsync(cancellationToken);
+        var ledger = await service.SettleBalanceAsync(cancellationToken);
 
         return ledger is null
             ? Results.Conflict(new { error = "There is no debt to settle." })

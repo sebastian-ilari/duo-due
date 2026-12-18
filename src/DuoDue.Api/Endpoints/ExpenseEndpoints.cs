@@ -25,12 +25,12 @@ internal static class ExpenseEndpoints
 
     private static async Task<IResult> AddExpenseAsync(
         ExpenseRequest? request,
-        DebtLedgerService service,
+        LedgerService service,
         CancellationToken cancellationToken)
     {
-        if (request is null || !TryParseParticipant(request.PaidBy, out var paidBy))
+        if (request is null || !TryParseUser(request.PaidBy, out var paidBy))
         {
-            return InvalidRequest("A valid paidBy participant is required.");
+            return InvalidRequest("A valid paidBy user is required.");
         }
 
         try
@@ -52,12 +52,12 @@ internal static class ExpenseEndpoints
     private static async Task<IResult> UpdateExpenseAsync(
         Guid id,
         ExpenseRequest? request,
-        DebtLedgerService service,
+        LedgerService service,
         CancellationToken cancellationToken)
     {
-        if (request is null || !TryParseParticipant(request.PaidBy, out var paidBy))
+        if (request is null || !TryParseUser(request.PaidBy, out var paidBy))
         {
-            return InvalidRequest("A valid paidBy participant is required.");
+            return InvalidRequest("A valid paidBy user is required.");
         }
 
         try
@@ -81,7 +81,7 @@ internal static class ExpenseEndpoints
 
     private static async Task<IResult> RemoveExpenseAsync(
         Guid id,
-        DebtLedgerService service,
+        LedgerService service,
         CancellationToken cancellationToken)
     {
         var removed = await service.RemoveExpenseAsync(id, cancellationToken);
@@ -97,21 +97,15 @@ internal static class ExpenseEndpoints
             detail: detail);
     }
 
-    private static bool TryParseParticipant(string? value, out Participant participant)
+    private static bool TryParseUser(int? value, out User user)
     {
-        if (string.Equals(value, nameof(Participant.Effro), StringComparison.OrdinalIgnoreCase))
+        if (value is not 1 and not 2)
         {
-            participant = Participant.Effro;
-            return true;
+            user = default;
+            return false;
         }
 
-        if (string.Equals(value, nameof(Participant.Seb), StringComparison.OrdinalIgnoreCase))
-        {
-            participant = Participant.Seb;
-            return true;
-        }
-
-        participant = default;
-        return false;
+        user = (User)value.Value;
+        return true;
     }
 }

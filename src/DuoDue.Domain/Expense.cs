@@ -6,7 +6,7 @@ public sealed record Expense
     public Expense(
         string description,
         decimal amount,
-        Participant paidBy,
+        User paidBy,
         DateTime recordedAt,
         Guid? id = null,
         Guid? settlementId = null)
@@ -22,7 +22,7 @@ public sealed record Expense
         }
 
         AmountValidation.EnsurePositiveWithAtMostTwoDecimalPlaces(amount, nameof(amount));
-        ParticipantValidation.EnsureDefined(paidBy, nameof(paidBy));
+        UserValidation.EnsureDefined(paidBy, nameof(paidBy));
 
         Id = id ?? Guid.NewGuid();
         Description = description;
@@ -38,7 +38,7 @@ public sealed record Expense
 
     public decimal Amount { get; }
 
-    public Participant PaidBy { get; }
+    public User PaidBy { get; }
 
     public DateTime RecordedAt { get; }
 

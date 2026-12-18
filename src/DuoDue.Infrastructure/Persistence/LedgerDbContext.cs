@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DuoDue.Infrastructure.Persistence;
 
-public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> options) : DbContext(options)
+public sealed class LedgerDbContext(DbContextOptions<LedgerDbContext> options) : DbContext(options)
 {
     internal DbSet<PersistedBalance> Balances => Set<PersistedBalance>();
 
@@ -20,12 +20,12 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
                 table.HasCheckConstraint("ck_balance_singleton", "\"Id\" = 1");
                 table.HasCheckConstraint(
                     "ck_balance_current_debt",
-                    "(\"CurrentDebtOwedBy\" IS NULL AND \"CurrentDebtOwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR " +
-                    "(\"CurrentDebtOwedBy\" IS NOT NULL AND \"CurrentDebtOwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"CurrentDebtOwedBy\" <> \"CurrentDebtOwedTo\")");
+                    "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"CurrentDebtAmount\" IS NULL) OR " +
+                    "(\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"CurrentDebtAmount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
             });
             entity.HasKey(balance => balance.Id);
-            entity.Property(balance => balance.CurrentDebtOwedBy).HasConversion<short>().HasColumnType("smallint");
-            entity.Property(balance => balance.CurrentDebtOwedTo).HasConversion<short>().HasColumnType("smallint");
+            entity.Property(balance => balance.OwedBy).HasConversion<short>().HasColumnType("smallint");
+            entity.Property(balance => balance.OwedTo).HasConversion<short>().HasColumnType("smallint");
             entity.Property(balance => balance.CurrentDebtAmount).HasPrecision(18, 2);
         });
 
@@ -34,7 +34,7 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
             entity.ToTable("expenses", table =>
             {
                 table.HasCheckConstraint("ck_expenses_amount", "\"Amount\" > 0");
-                table.HasCheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (0, 1)");
+                table.HasCheckConstraint("ck_expenses_paid_by", "\"PaidBy\" IN (1, 2)");
             });
             entity.HasKey(expense => expense.Id);
             entity.Property(expense => expense.Description).HasMaxLength(50).IsRequired();
@@ -54,7 +54,7 @@ public sealed class DebtLedgerDbContext(DbContextOptions<DebtLedgerDbContext> op
                 table.HasCheckConstraint("ck_settlements_amount", "\"Amount\" > 0");
                 table.HasCheckConstraint(
                     "ck_settlements_participants",
-                    "\"PaidBy\" IN (0, 1) AND \"PaidTo\" IN (0, 1) AND \"PaidBy\" <> \"PaidTo\"");
+                    "\"PaidBy\" IN (1, 2) AND \"PaidTo\" IN (1, 2) AND \"PaidBy\" <> \"PaidTo\"");
             });
             entity.HasKey(settlement => settlement.Id);
             entity.Property(settlement => settlement.Amount).HasPrecision(18, 2);
@@ -68,9 +68,9 @@ internal sealed class PersistedBalance
 {
     public int Id { get; set; }
 
-    public Participant? CurrentDebtOwedBy { get; set; }
+    public User? OwedBy { get; set; }
 
-    public Participant? CurrentDebtOwedTo { get; set; }
+    public User? OwedTo { get; set; }
 
     public decimal? CurrentDebtAmount { get; set; }
 }
@@ -83,7 +83,7 @@ internal sealed class PersistedExpense
 
     public decimal Amount { get; set; }
 
-    public Participant PaidBy { get; set; }
+    public User PaidBy { get; set; }
 
     public DateTime RecordedAt { get; set; }
 
@@ -94,9 +94,9 @@ internal sealed class PersistedSettlement
 {
     public Guid Id { get; set; }
 
-    public Participant PaidBy { get; set; }
+    public User PaidBy { get; set; }
 
-    public Participant PaidTo { get; set; }
+    public User PaidTo { get; set; }
 
     public decimal Amount { get; set; }
 
