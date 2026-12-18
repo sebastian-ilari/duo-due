@@ -5,30 +5,12 @@ namespace DuoDue.Infrastructure.Persistence;
 
 public sealed class DuoDueDbContext(DbContextOptions<DuoDueDbContext> options) : DbContext(options)
 {
-    internal DbSet<PersistedBalance> Balances => Set<PersistedBalance>();
-
     internal DbSet<PersistedExpense> Expenses => Set<PersistedExpense>();
 
     internal DbSet<PersistedSettlement> Settlements => Set<PersistedSettlement>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<PersistedBalance>(entity =>
-        {
-            entity.ToTable("balance", table =>
-            {
-                table.HasCheckConstraint("ck_balance_singleton", "\"Id\" = '00000000-0000-0000-0000-000000000001'");
-                table.HasCheckConstraint(
-                    "ck_balance",
-                    "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"Amount\" IS NULL) OR " +
-                    "(\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"Amount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
-            });
-            entity.HasKey(balance => balance.Id);
-            entity.Property(balance => balance.OwedBy).HasConversion<short>().HasColumnType("smallint");
-            entity.Property(balance => balance.OwedTo).HasConversion<short>().HasColumnType("smallint");
-            entity.Property(balance => balance.Amount).HasPrecision(18, 2);
-        });
-
         modelBuilder.Entity<PersistedExpense>(entity =>
         {
             entity.ToTable("expenses", table =>
@@ -62,17 +44,6 @@ public sealed class DuoDueDbContext(DbContextOptions<DuoDueDbContext> options) :
             entity.Property(settlement => settlement.PaidTo).HasConversion<short>().HasColumnType("smallint");
         });
     }
-}
-
-internal sealed class PersistedBalance
-{
-    public Guid Id { get; set; }
-
-    public User? OwedBy { get; set; }
-
-    public User? OwedTo { get; set; }
-
-    public decimal? Amount { get; set; }
 }
 
 internal sealed class PersistedExpense

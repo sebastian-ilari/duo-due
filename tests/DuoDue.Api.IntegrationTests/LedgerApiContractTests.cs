@@ -178,12 +178,12 @@ public sealed class LedgerApiContractTests
 
         public Task<Ledger> LoadAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(new Ledger(ledger.Expenses, ledger.Settlements, ledger.Balance));
+            return Task.FromResult(new Ledger(ledger.Expenses, ledger.Settlements));
         }
 
         public Task SaveAsync(Ledger ledger, CancellationToken cancellationToken = default)
         {
-            this.ledger = new Ledger(ledger.Expenses, ledger.Settlements, ledger.Balance);
+            this.ledger = new Ledger(ledger.Expenses, ledger.Settlements);
             return Task.CompletedTask;
         }
     }

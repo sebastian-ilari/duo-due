@@ -6,13 +6,8 @@ namespace DuoDue.Infrastructure.Persistence;
 
 internal sealed class PostgresLedgerRepository(DuoDueDbContext dbContext) : ILedgerRepository
 {
-    private static readonly Guid BalanceId = Guid.Parse("00000000-0000-0000-0000-000000000001");
-
     public async Task<Ledger> LoadAsync(CancellationToken cancellationToken = default)
     {
-        var storedBalance = await dbContext.Balances
-            .AsNoTracking()
-            .SingleOrDefaultAsync(balance => balance.Id == BalanceId, cancellationToken);
         var storedExpenses = await dbContext.Expenses
             .AsNoTracking()
             .OrderByDescending(expense => expense.RecordedAt)
@@ -24,20 +19,10 @@ internal sealed class PostgresLedgerRepository(DuoDueDbContext dbContext) : ILed
             .ThenBy(settlement => settlement.Id)
             .ToListAsync(cancellationToken);
 
-        if (storedBalance is null)
-        {
-            if (storedExpenses.Count > 0 || storedSettlements.Count > 0)
-            {
-                throw new InvalidOperationException("The persisted ledger entries have no balance snapshot.");
-            }
-
-            return new Ledger();
-        }
-
         var expenses = storedExpenses.Select(ToDomainExpense).ToArray();
         var settlements = storedSettlements.Select(ToDomainSettlement).ToArray();
 
-        return new Ledger(expenses, settlements, ToDomainBalance(storedBalance));
+        return new Ledger(expenses, settlements);
     }
 
     public async Task SaveAsync(Ledger ledger, CancellationToken cancellationToken = default)
@@ -45,17 +30,6 @@ internal sealed class PostgresLedgerRepository(DuoDueDbContext dbContext) : ILed
         ArgumentNullException.ThrowIfNull(ledger);
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
-
-        var storedBalance = await dbContext.Balances
-            .SingleOrDefaultAsync(balance => balance.Id == BalanceId, cancellationToken);
-
-        if (storedBalance is null)
-        {
-            storedBalance = new PersistedBalance { Id = BalanceId };
-            dbContext.Balances.Add(storedBalance);
-        }
-
-        SetBalance(storedBalance, ledger.Balance);
 
         var storedExpenses = await dbContext.Expenses.ToDictionaryAsync(expense => expense.Id, cancellationToken);
         var expenseIds = ledger.Expenses.Select(expense => expense.Id).ToHashSet();
@@ -94,25 +68,6 @@ internal sealed class PostgresLedgerRepository(DuoDueDbContext dbContext) : ILed
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private static Balance? ToDomainBalance(PersistedBalance storedBalance)
-    {
-        if (storedBalance.OwedBy is null &&
-            storedBalance.OwedTo is null &&
-            storedBalance.Amount is null)
-        {
-            return null;
-        }
-
-        if (storedBalance.OwedBy is not { } owedBy ||
-            storedBalance.OwedTo is not { } owedTo ||
-            storedBalance.Amount is not { } amount)
-        {
-            throw new InvalidOperationException("The persisted debt snapshot is incomplete.");
-        }
-
-        return new Balance(owedBy, owedTo, amount);
-    }
-
     private static Expense ToDomainExpense(PersistedExpense expense)
     {
         return new Expense(
@@ -132,13 +87,6 @@ internal sealed class PostgresLedgerRepository(DuoDueDbContext dbContext) : ILed
             settlement.Amount,
             settlement.Date,
             settlement.Id);
-    }
-
-    private static void SetBalance(PersistedBalance storedBalance, Balance? balance)
-    {
-        storedBalance.OwedBy = balance?.OwedBy;
-        storedBalance.OwedTo = balance?.OwedTo;
-        storedBalance.Amount = balance?.Amount;
     }
 
     private static PersistedExpense ToPersistedExpense(Expense expense, PersistedExpense? persistedExpense = null)
