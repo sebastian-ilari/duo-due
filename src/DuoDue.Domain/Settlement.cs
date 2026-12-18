@@ -1,9 +1,8 @@
 namespace DuoDue.Domain;
 
-public sealed record Settlement : LedgerEntry
+public sealed record Settlement
 {
-    public Settlement(Participant paidBy, Participant paidTo, decimal amount, DateTime recordedAt, Guid? id = null)
-        : base(recordedAt, id ?? Guid.NewGuid())
+    public Settlement(Participant paidBy, Participant paidTo, decimal amount, DateTime date, Guid? id = null)
     {
         ParticipantValidation.EnsureDefined(paidBy, nameof(paidBy));
         ParticipantValidation.EnsureDefined(paidTo, nameof(paidTo));
@@ -15,14 +14,20 @@ public sealed record Settlement : LedgerEntry
 
         AmountValidation.EnsurePositiveWithAtMostTwoDecimalPlaces(amount, nameof(amount));
 
+        Id = id ?? Guid.NewGuid();
         PaidBy = paidBy;
         PaidTo = paidTo;
         Amount = amount;
+        Date = date;
     }
+
+    public Guid Id { get; }
 
     public Participant PaidBy { get; }
 
     public Participant PaidTo { get; }
 
     public decimal Amount { get; }
+
+    public DateTime Date { get; }
 }

@@ -1,18 +1,5 @@
 namespace DuoDue.Domain;
 
-public abstract record LedgerEntry
-{
-    protected LedgerEntry(DateTime recordedAt, Guid id)
-    {
-        RecordedAt = recordedAt;
-        Id = id;
-    }
-
-    public Guid Id { get; }
-
-    public DateTime RecordedAt { get; }
-}
-
 internal static class AmountValidation
 {
     public static void EnsurePositiveWithAtMostTwoDecimalPlaces(decimal amount, string parameterName)

@@ -6,27 +6,38 @@ namespace DuoDue.Infrastructure.Persistence;
 
 internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext) : IDebtLedgerRepository
 {
-    private const int LedgerId = 1;
+    private const int BalanceId = 1;
 
     public async Task<DebtLedger> LoadAsync(CancellationToken cancellationToken = default)
     {
-        var storedLedger = await dbContext.Ledgers
+        var storedBalance = await dbContext.Balances
             .AsNoTracking()
-            .Include(ledger => ledger.Entries)
-            .SingleOrDefaultAsync(ledger => ledger.Id == LedgerId, cancellationToken);
+            .SingleOrDefaultAsync(balance => balance.Id == BalanceId, cancellationToken);
+        var storedExpenses = await dbContext.Expenses
+            .AsNoTracking()
+            .OrderByDescending(expense => expense.RecordedAt)
+            .ThenBy(expense => expense.Id)
+            .ToListAsync(cancellationToken);
+        var storedSettlements = await dbContext.Settlements
+            .AsNoTracking()
+            .OrderByDescending(settlement => settlement.Date)
+            .ThenBy(settlement => settlement.Id)
+            .ToListAsync(cancellationToken);
 
-        if (storedLedger is null)
+        if (storedBalance is null)
         {
+            if (storedExpenses.Count > 0 || storedSettlements.Count > 0)
+            {
+                throw new InvalidOperationException("The persisted ledger entries have no balance snapshot.");
+            }
+
             return new DebtLedger();
         }
 
-        var entries = storedLedger.Entries
-            .OrderByDescending(entry => entry.RecordedAt)
-            .ThenBy(entry => entry.Id)
-            .Select(ToDomainEntry)
-            .ToList();
+        var expenses = storedExpenses.Select(ToDomainExpense).ToArray();
+        var settlements = storedSettlements.Select(ToDomainSettlement).ToArray();
 
-        return new DebtLedger(entries, ToDomainDebt(storedLedger));
+        return new DebtLedger(expenses, settlements, ToDomainDebt(storedBalance));
     }
 
     public async Task SaveAsync(DebtLedger ledger, CancellationToken cancellationToken = default)
@@ -35,33 +46,47 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
 
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var storedLedger = await dbContext.Ledgers
-            .SingleOrDefaultAsync(existing => existing.Id == LedgerId, cancellationToken);
+        var storedBalance = await dbContext.Balances
+            .SingleOrDefaultAsync(balance => balance.Id == BalanceId, cancellationToken);
 
-        if (storedLedger is null)
+        if (storedBalance is null)
         {
-            storedLedger = new PersistedDebtLedger { Id = LedgerId };
-            dbContext.Ledgers.Add(storedLedger);
+            storedBalance = new PersistedBalance { Id = BalanceId };
+            dbContext.Balances.Add(storedBalance);
         }
 
-        SetCurrentDebt(storedLedger, ledger.CurrentDebt);
+        SetCurrentDebt(storedBalance, ledger.CurrentDebt);
 
-        var storedEntries = await dbContext.Entries
-            .Where(entry => entry.LedgerId == LedgerId)
-            .ToDictionaryAsync(entry => entry.EntryId, cancellationToken);
-        var ledgerEntryIds = ledger.Entries.Select(entry => entry.Id).ToHashSet();
+        var storedExpenses = await dbContext.Expenses.ToDictionaryAsync(expense => expense.Id, cancellationToken);
+        var expenseIds = ledger.Expenses.Select(expense => expense.Id).ToHashSet();
+        dbContext.Expenses.RemoveRange(storedExpenses.Values.Where(expense => !expenseIds.Contains(expense.Id)));
 
-        dbContext.Entries.RemoveRange(storedEntries.Values.Where(entry => !ledgerEntryIds.Contains(entry.EntryId)));
+        var storedSettlements = await dbContext.Settlements.ToDictionaryAsync(settlement => settlement.Id, cancellationToken);
+        var settlementIds = ledger.Settlements.Select(settlement => settlement.Id).ToHashSet();
+        dbContext.Settlements.RemoveRange(
+            storedSettlements.Values.Where(settlement => !settlementIds.Contains(settlement.Id)));
 
-        foreach (var entry in ledger.Entries)
+        foreach (var expense in ledger.Expenses)
         {
-            if (storedEntries.TryGetValue(entry.Id, out var storedEntry))
+            if (storedExpenses.TryGetValue(expense.Id, out var storedExpense))
             {
-                ToPersistedEntry(entry, storedEntry);
+                ToPersistedExpense(expense, storedExpense);
             }
             else
             {
-                dbContext.Entries.Add(ToPersistedEntry(entry));
+                dbContext.Expenses.Add(ToPersistedExpense(expense));
+            }
+        }
+
+        foreach (var settlement in ledger.Settlements)
+        {
+            if (storedSettlements.TryGetValue(settlement.Id, out var storedSettlement))
+            {
+                ToPersistedSettlement(settlement, storedSettlement);
+            }
+            else
+            {
+                dbContext.Settlements.Add(ToPersistedSettlement(settlement));
             }
         }
 
@@ -69,18 +94,18 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         await transaction.CommitAsync(cancellationToken);
     }
 
-    private static Debt? ToDomainDebt(PersistedDebtLedger storedLedger)
+    private static Debt? ToDomainDebt(PersistedBalance storedBalance)
     {
-        if (storedLedger.CurrentDebtOwedBy is null &&
-            storedLedger.CurrentDebtOwedTo is null &&
-            storedLedger.CurrentDebtAmount is null)
+        if (storedBalance.CurrentDebtOwedBy is null &&
+            storedBalance.CurrentDebtOwedTo is null &&
+            storedBalance.CurrentDebtAmount is null)
         {
             return null;
         }
 
-        if (storedLedger.CurrentDebtOwedBy is not { } owedBy ||
-            storedLedger.CurrentDebtOwedTo is not { } owedTo ||
-            storedLedger.CurrentDebtAmount is not { } amount)
+        if (storedBalance.CurrentDebtOwedBy is not { } owedBy ||
+            storedBalance.CurrentDebtOwedTo is not { } owedTo ||
+            storedBalance.CurrentDebtAmount is not { } amount)
         {
             throw new InvalidOperationException("The persisted debt snapshot is incomplete.");
         }
@@ -88,56 +113,56 @@ internal sealed class PostgresDebtLedgerRepository(DebtLedgerDbContext dbContext
         return new Debt(owedBy, owedTo, amount);
     }
 
-    private static LedgerEntry ToDomainEntry(PersistedLedgerEntry entry)
+    private static Expense ToDomainExpense(PersistedExpense expense)
     {
-        return entry.EntryType switch
-        {
-            "Expense" when entry.Description is not null && entry.PaidTo is null =>
-                new Expense(entry.Description, entry.Amount, entry.PaidBy, entry.RecordedAt, entry.EntryId),
-            "Settlement" when entry.Description is null && entry.PaidTo is { } paidTo =>
-                new Settlement(entry.PaidBy, paidTo, entry.Amount, entry.RecordedAt, entry.EntryId),
-            _ => throw new InvalidOperationException($"The persisted ledger entry '{entry.Id}' has an invalid shape.")
-        };
+        return new Expense(
+            expense.Description,
+            expense.Amount,
+            expense.PaidBy,
+            expense.RecordedAt,
+            expense.Id,
+            expense.SettlementId);
     }
 
-    private static void SetCurrentDebt(PersistedDebtLedger storedLedger, Debt? debt)
+    private static Settlement ToDomainSettlement(PersistedSettlement settlement)
     {
-        storedLedger.CurrentDebtOwedBy = debt?.OwedBy;
-        storedLedger.CurrentDebtOwedTo = debt?.OwedTo;
-        storedLedger.CurrentDebtAmount = debt?.Amount;
+        return new Settlement(
+            settlement.PaidBy,
+            settlement.PaidTo,
+            settlement.Amount,
+            settlement.Date,
+            settlement.Id);
     }
 
-    private static PersistedLedgerEntry ToPersistedEntry(LedgerEntry entry, PersistedLedgerEntry? persistedEntry = null)
+    private static void SetCurrentDebt(PersistedBalance storedBalance, Debt? debt)
     {
-        persistedEntry ??= new PersistedLedgerEntry
-        {
-            LedgerId = LedgerId,
-            EntryId = entry.Id
-        };
-        persistedEntry.RecordedAt = entry.RecordedAt;
+        storedBalance.CurrentDebtOwedBy = debt?.OwedBy;
+        storedBalance.CurrentDebtOwedTo = debt?.OwedTo;
+        storedBalance.CurrentDebtAmount = debt?.Amount;
+    }
 
-        switch (entry)
-        {
-            case Expense expense:
-                persistedEntry.EntryType = "Expense";
-                persistedEntry.Description = expense.Description;
-                persistedEntry.Amount = expense.Amount;
-                persistedEntry.PaidBy = expense.PaidBy;
-                persistedEntry.PaidTo = null;
-                break;
+    private static PersistedExpense ToPersistedExpense(Expense expense, PersistedExpense? persistedExpense = null)
+    {
+        persistedExpense ??= new PersistedExpense { Id = expense.Id };
+        persistedExpense.Description = expense.Description;
+        persistedExpense.Amount = expense.Amount;
+        persistedExpense.PaidBy = expense.PaidBy;
+        persistedExpense.RecordedAt = expense.RecordedAt;
+        persistedExpense.SettlementId = expense.SettlementId;
 
-            case Settlement settlement:
-                persistedEntry.EntryType = "Settlement";
-                persistedEntry.Description = null;
-                persistedEntry.Amount = settlement.Amount;
-                persistedEntry.PaidBy = settlement.PaidBy;
-                persistedEntry.PaidTo = settlement.PaidTo;
-                break;
+        return persistedExpense;
+    }
 
-            default:
-                throw new NotSupportedException($"Ledger entry type '{entry.GetType().Name}' is not supported.");
-        }
+    private static PersistedSettlement ToPersistedSettlement(
+        Settlement settlement,
+        PersistedSettlement? persistedSettlement = null)
+    {
+        persistedSettlement ??= new PersistedSettlement { Id = settlement.Id };
+        persistedSettlement.PaidBy = settlement.PaidBy;
+        persistedSettlement.PaidTo = settlement.PaidTo;
+        persistedSettlement.Amount = settlement.Amount;
+        persistedSettlement.Date = settlement.Date;
 
-        return persistedEntry;
+        return persistedSettlement;
     }
 }

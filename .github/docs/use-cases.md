@@ -44,7 +44,7 @@ As a user, I want to settle the current debt towards the other user so that the 
 
 * Each user can settle the debt by clicking a single "Settle debt" button
 * Upon settling the debt, the debt amount is updated to reflect the settlement
-* The settlment is recorded in the expenses list with the description "Debt settled" and the amount settled
+* The settlement is recorded separately from expenses with the payer, recipient and amount
 * The "Settle debt" button is only shown when there is a debt to settle
 
 ### Use case 4: View unsettled expenses
@@ -94,8 +94,8 @@ As a user, I want to see the list of settlements so I can track the history of p
 
 #### Acceptance criteria
 
-* Settlements are shown in a single list for both users
-* The lists of settlements is not shown by default, but can be toggled to be shown or hidden
+* Settlements are shown in a single list for both users, separate from the expense lists
+* The settlements list is not shown by default, but can be toggled to be shown or hidden
 * Settlements are shown in a table format with the following columns in this order: Description, Amount and Date
 * The Description field either shows: "Effro settled debt" or "Seb settled debt"
 * The date and time format used for the "Date" field is "DD/MM/YY HH:mm"

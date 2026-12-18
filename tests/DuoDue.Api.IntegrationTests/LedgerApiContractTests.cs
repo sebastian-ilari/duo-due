@@ -47,7 +47,8 @@ public sealed class LedgerApiContractTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         using var payload = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.That(payload.RootElement.GetProperty("currentDebt").ValueKind, Is.EqualTo(JsonValueKind.Null));
-        Assert.That(payload.RootElement.GetProperty("entriesByParticipant").GetArrayLength(), Is.EqualTo(2));
+        Assert.That(payload.RootElement.GetProperty("expensesByParticipant").GetArrayLength(), Is.EqualTo(2));
+        Assert.That(payload.RootElement.GetProperty("settlements").GetArrayLength(), Is.Zero);
     }
 
     [Test]
@@ -115,11 +116,15 @@ public sealed class LedgerApiContractTests
         Assert.That(settlementResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         using var payload = JsonDocument.Parse(await settlementResponse.Content.ReadAsStringAsync());
         Assert.That(payload.RootElement.GetProperty("currentDebt").ValueKind, Is.EqualTo(JsonValueKind.Null));
-        var entries = payload.RootElement.GetProperty("entriesByParticipant")[0].GetProperty("entries");
-        Assert.That(entries.GetArrayLength(), Is.EqualTo(1));
-        Assert.That(entries[0].GetProperty("type").GetString(), Is.EqualTo("Settlement"));
-        Assert.That(entries[0].GetProperty("description").GetString(), Is.EqualTo("Effro paid Seb"));
-        Assert.That(entries[0].GetProperty("amount").GetDecimal(), Is.EqualTo(15m));
+        var expenses = payload.RootElement.GetProperty("expensesByParticipant")[1].GetProperty("expenses");
+        Assert.That(expenses.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(expenses[0].GetProperty("settledOn").ValueKind, Is.EqualTo(JsonValueKind.String));
+        var settlements = payload.RootElement.GetProperty("settlements");
+        Assert.That(settlements.GetArrayLength(), Is.EqualTo(1));
+        Assert.That(settlements[0].GetProperty("description").GetString(), Is.EqualTo("Effro settled debt"));
+        Assert.That(settlements[0].GetProperty("paidBy").GetString(), Is.EqualTo("Effro"));
+        Assert.That(settlements[0].GetProperty("paidTo").GetString(), Is.EqualTo("Seb"));
+        Assert.That(settlements[0].GetProperty("amount").GetDecimal(), Is.EqualTo(15m));
     }
 
     [Test]
@@ -132,8 +137,8 @@ public sealed class LedgerApiContractTests
             new { description = "Groceries", amount = 10m, paidBy = "Effro" });
         using var addPayload = JsonDocument.Parse(await addResponse.Content.ReadAsStringAsync());
         var id = addPayload.RootElement
-            .GetProperty("entriesByParticipant")[0]
-            .GetProperty("entries")[0]
+            .GetProperty("expensesByParticipant")[0]
+            .GetProperty("expenses")[0]
             .GetProperty("id")
             .GetString();
         Assert.That(id, Is.Not.Null);
@@ -173,12 +178,12 @@ public sealed class LedgerApiContractTests
 
         public Task<DebtLedger> LoadAsync(CancellationToken cancellationToken = default)
         {
-            return Task.FromResult(new DebtLedger(ledger.Entries, ledger.CurrentDebt));
+            return Task.FromResult(new DebtLedger(ledger.Expenses, ledger.Settlements, ledger.CurrentDebt));
         }
 
         public Task SaveAsync(DebtLedger ledger, CancellationToken cancellationToken = default)
         {
-            this.ledger = new DebtLedger(ledger.Entries, ledger.CurrentDebt);
+            this.ledger = new DebtLedger(ledger.Expenses, ledger.Settlements, ledger.CurrentDebt);
             return Task.CompletedTask;
         }
     }

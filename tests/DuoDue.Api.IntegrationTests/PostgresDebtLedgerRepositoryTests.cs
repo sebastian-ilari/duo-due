@@ -55,11 +55,12 @@ public sealed class PostgresDebtLedgerRepositoryTests
     public async Task LoadAsync_WhenLedgerWasSaved_RestoresHistoryAndPersistedDebtSnapshot()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
+        var settlement = new Settlement(Participant.Seb, Participant.Effro, 7.25m, recordedAt.AddHours(1));
         var ledger = new DebtLedger(
         [
-            new Expense("Groceries", 20m, Participant.Effro, recordedAt),
-            new Settlement(Participant.Seb, Participant.Effro, 7.25m, recordedAt.AddHours(1))
+            new Expense("Groceries", 20m, Participant.Effro, recordedAt, settlementId: settlement.Id)
         ],
+        [settlement],
         new Debt(Participant.Seb, Participant.Effro, 2.75m));
 
         await using (var application = new WebApplicationFactory<Program>())
@@ -75,25 +76,25 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             var restoredLedger = await repository.LoadAsync();
 
-            Assert.That(restoredLedger.Entries.Count, Is.EqualTo(2));
-            Assert.That(restoredLedger.Entries[0].Id, Is.EqualTo(ledger.Entries[1].Id));
-            Assert.That(restoredLedger.Entries[1].Id, Is.EqualTo(ledger.Entries[0].Id));
-            Assert.That(restoredLedger.Entries[0], Is.TypeOf<Settlement>());
-            Assert.That(restoredLedger.Entries[1], Is.TypeOf<Expense>());
+            Assert.That(restoredLedger.Expenses.Count, Is.EqualTo(1));
+            Assert.That(restoredLedger.Settlements.Count, Is.EqualTo(1));
+            Assert.That(restoredLedger.Expenses[0].Id, Is.EqualTo(ledger.Expenses[0].Id));
+            Assert.That(restoredLedger.Settlements[0].Id, Is.EqualTo(ledger.Settlements[0].Id));
             AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 2.75m);
 
-            var expense = (Expense)restoredLedger.Entries[1];
+            var expense = restoredLedger.Expenses[0];
             Assert.That(expense.Description, Is.EqualTo("Groceries"));
             Assert.That(expense.PaidBy, Is.EqualTo(Participant.Effro));
             Assert.That(expense.RecordedAt, Is.EqualTo(recordedAt));
             Assert.That(expense.RecordedAt.Kind, Is.EqualTo(DateTimeKind.Utc));
+            Assert.That(expense.SettlementId, Is.EqualTo(settlement.Id));
 
-            var settlement = (Settlement)restoredLedger.Entries[0];
-            Assert.That(settlement.PaidBy, Is.EqualTo(Participant.Seb));
-            Assert.That(settlement.PaidTo, Is.EqualTo(Participant.Effro));
-            Assert.That(settlement.Amount, Is.EqualTo(7.25m));
-            Assert.That(settlement.RecordedAt, Is.EqualTo(recordedAt.AddHours(1)));
-            Assert.That(settlement.RecordedAt.Kind, Is.EqualTo(DateTimeKind.Utc));
+            var restoredSettlement = restoredLedger.Settlements[0];
+            Assert.That(restoredSettlement.PaidBy, Is.EqualTo(Participant.Seb));
+            Assert.That(restoredSettlement.PaidTo, Is.EqualTo(Participant.Effro));
+            Assert.That(restoredSettlement.Amount, Is.EqualTo(7.25m));
+            Assert.That(restoredSettlement.Date, Is.EqualTo(recordedAt.AddHours(1)));
+            Assert.That(restoredSettlement.Date.Kind, Is.EqualTo(DateTimeKind.Utc));
 
             restoredLedger.RecordExpense("Coffee", 2.75m, Participant.Seb, recordedAt.AddHours(2));
             await repository.SaveAsync(restoredLedger);
@@ -105,22 +106,23 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             var restoredLedger = await repository.LoadAsync();
 
-            Assert.That(restoredLedger.Entries.Count, Is.EqualTo(3));
+            Assert.That(restoredLedger.Expenses.Count, Is.EqualTo(2));
+            Assert.That(restoredLedger.Settlements.Count, Is.EqualTo(1));
             AssertDebt(restoredLedger.CurrentDebt, Participant.Seb, Participant.Effro, 1.37m);
         }
     }
 
     [Test]
-    public async Task SaveAsync_WhenExistingEntriesAreSavedAgain_PreservesDatabaseIds()
+    public async Task SaveAsync_WhenExistingExpensesAreSavedAgain_PreservesIdsAndSettlementLinks()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
+        var settlement = new Settlement(Participant.Seb, Participant.Effro, 5m, recordedAt.AddHours(1));
+        var expense = new Expense("Groceries", 20m, Participant.Effro, recordedAt, settlementId: settlement.Id);
         var ledger = new DebtLedger(
-        [
-            new Expense("Groceries", 20m, Participant.Effro, recordedAt),
-            new Settlement(Participant.Seb, Participant.Effro, 5m, recordedAt.AddHours(1))
-        ],
+        [expense],
+        [settlement],
         new Debt(Participant.Seb, Participant.Effro, 5m));
-        Dictionary<Guid, long> idsBeforeSave;
+        var settlementId = ledger.Settlements[0].Id;
 
         await using (var application = new WebApplicationFactory<Program>())
         {
@@ -128,33 +130,73 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
             await repository.SaveAsync(ledger);
 
-            var dbContext = scope.ServiceProvider.GetRequiredService<DebtLedgerDbContext>();
-            idsBeforeSave = await ReadPersistedIdsAsync(dbContext);
-
             var addedEntry = ledger.RecordExpense("Coffee", 4m, Participant.Seb, recordedAt.AddHours(2));
             await repository.SaveAsync(ledger);
 
-            var idsAfterSave = await ReadPersistedIdsAsync(dbContext);
-            Assert.That(idsAfterSave[ledger.Entries[0].Id], Is.EqualTo(idsBeforeSave[ledger.Entries[0].Id]));
-            Assert.That(idsAfterSave[ledger.Entries[1].Id], Is.EqualTo(idsBeforeSave[ledger.Entries[1].Id]));
-            Assert.That(idsBeforeSave.ContainsKey(addedEntry.Id), Is.False);
-            Assert.That(idsAfterSave.ContainsKey(addedEntry.Id), Is.True);
-            Assert.That(idsAfterSave.Count, Is.EqualTo(3));
+            var restoredLedger = await repository.LoadAsync();
+            Assert.That(restoredLedger.Expenses.Select(item => item.Id), Does.Contain(expense.Id));
+            Assert.That(restoredLedger.Expenses.Select(item => item.Id), Does.Contain(addedEntry.Id));
+            Assert.That(restoredLedger.Expenses.Single(item => item.Id == expense.Id).SettlementId, Is.EqualTo(settlementId));
+            Assert.That(restoredLedger.Settlements.Select(item => item.Id), Is.EqualTo(new[] { settlementId }));
         }
     }
 
     [Test]
-    public async Task LoadAsync_WhenTimestampsDifferOrMatch_OrdersNewestFirstAndKeepsInsertionOrderForTies()
+    public async Task SaveAsync_WhenLedgerContainsBothRecordTypes_UsesSeparateSchemaAndSettlementForeignKey()
+    {
+        var date = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
+        var settlement = new Settlement(Participant.Seb, Participant.Effro, 5m, date);
+        var expense = new Expense("Groceries", 10m, Participant.Effro, date, settlementId: settlement.Id);
+        var ledger = new DebtLedger([expense], [settlement], null);
+
+        await using var application = new WebApplicationFactory<Program>();
+        await using var scope = application.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IDebtLedgerRepository>();
+        await repository.SaveAsync(ledger);
+
+        var dbContext = scope.ServiceProvider.GetRequiredService<DebtLedgerDbContext>();
+        var connection = dbContext.Database.GetDbConnection();
+        await dbContext.Database.OpenConnectionAsync();
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText =
+                "SELECT to_regclass('public.balance') IS NOT NULL " +
+                "AND to_regclass('public.expenses') IS NOT NULL " +
+                "AND to_regclass('public.settlements') IS NOT NULL " +
+                "AND to_regclass('public.debt_ledger') IS NULL " +
+                "AND to_regclass('public.debt_ledger_entry') IS NULL " +
+                "AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'expenses' AND column_name = 'SettlementId') " +
+                "AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'expenses' AND column_name IN ('EntryType', 'PaidTo')) " +
+                "AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'expenses') = 6 " +
+                "AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'settlements') = 5 " +
+                "AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'settlements' AND column_name = 'Date')";
+
+            Assert.That(await command.ExecuteScalarAsync(), Is.EqualTo(true));
+        }
+        finally
+        {
+            await dbContext.Database.CloseConnectionAsync();
+        }
+    }
+
+    [Test]
+    public async Task LoadAsync_WhenTimestampsDiffer_OrdersExpensesAndSettlementsNewestFirst()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
-        LedgerEntry[] entries =
+        Expense[] expenses =
         [
             new Expense("First", 1m, Participant.Effro, recordedAt),
-            new Expense("Second", 1m, Participant.Effro, recordedAt.AddHours(1)),
             new Expense("Newest", 1m, Participant.Effro, recordedAt.AddHours(2)),
-            new Expense("Second tie", 1m, Participant.Effro, recordedAt.AddHours(1))
+            new Expense("Second", 1m, Participant.Effro, recordedAt.AddHours(1))
         ];
-        var ledger = new DebtLedger(entries, null);
+        Settlement[] settlements =
+        [
+            new Settlement(Participant.Seb, Participant.Effro, 1m, recordedAt),
+            new Settlement(Participant.Effro, Participant.Seb, 1m, recordedAt.AddHours(1))
+        ];
+        var ledger = new DebtLedger(expenses, settlements, null);
 
         await using (var application = new WebApplicationFactory<Program>())
         {
@@ -170,33 +212,11 @@ public sealed class PostgresDebtLedgerRepositoryTests
             var restoredLedger = await repository.LoadAsync();
 
             Assert.That(
-                restoredLedger.Entries.Select(entry => entry.Id).ToArray(),
-                Is.EqualTo(new[] { entries[2].Id, entries[1].Id, entries[3].Id, entries[0].Id }));
-        }
-    }
-
-    private static async Task<Dictionary<Guid, long>> ReadPersistedIdsAsync(DebtLedgerDbContext dbContext)
-    {
-        var connection = dbContext.Database.GetDbConnection();
-        await dbContext.Database.OpenConnectionAsync();
-
-        try
-        {
-            await using var command = connection.CreateCommand();
-            command.CommandText = "SELECT \"EntryId\", \"Id\" FROM debt_ledger_entry ORDER BY \"Id\"";
-
-            await using var reader = await command.ExecuteReaderAsync();
-            var ids = new Dictionary<Guid, long>();
-            while (await reader.ReadAsync())
-            {
-                ids.Add(reader.GetGuid(0), reader.GetInt64(1));
-            }
-
-            return ids;
-        }
-        finally
-        {
-            await dbContext.Database.CloseConnectionAsync();
+                restoredLedger.Expenses.Select(expense => expense.Id).ToArray(),
+                Is.EqualTo(new[] { expenses[1].Id, expenses[2].Id, expenses[0].Id }));
+            Assert.That(
+                restoredLedger.Settlements.Select(settlement => settlement.Id).ToArray(),
+                Is.EqualTo(new[] { settlements[1].Id, settlements[0].Id }));
         }
     }
 
