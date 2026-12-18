@@ -8,7 +8,7 @@ Small mobile appto track expenses and debts between two users (Effro and Seb). T
 
 * The (rounded to two decimals) half of the amount of each expense is owed to the participant who paid for it. 
 * A settlement records the payer and recipient and adjusts the balance by its full amount.
-* The ledger retains its entry history and running debt snapshot, so a loaded ledger can continue being updated without recalculating debt from its history.
+* The current debt is derived from the ledger's expense and settlement history when it is loaded; a separate balance snapshot is not persisted.
 
 ### Use case 1: Add an expense
 

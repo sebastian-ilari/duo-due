@@ -52,7 +52,7 @@ public sealed class PostgresLedgerRepositoryTests
     }
 
     [Test]
-    public async Task LoadAsync_WhenLedgerWasSaved_RestoresHistoryAndPersistedBalanceSnapshot()
+    public async Task LoadAsync_WhenLedgerWasSaved_RestoresHistoryAndCalculatesBalance()
     {
         var recordedAt = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
         var settlement = new Settlement(User.Seb, User.Effro, 7.25m, recordedAt.AddHours(1));
@@ -60,8 +60,7 @@ public sealed class PostgresLedgerRepositoryTests
         [
             new Expense("Groceries", 20m, User.Effro, recordedAt, settlementId: settlement.Id)
         ],
-        [settlement],
-        new Balance(User.Seb, User.Effro, 2.75m));
+        [settlement]);
 
         await using (var application = new WebApplicationFactory<Program>())
         {
@@ -120,8 +119,7 @@ public sealed class PostgresLedgerRepositoryTests
         var expense = new Expense("Groceries", 20m, User.Effro, recordedAt, settlementId: settlement.Id);
         var ledger = new Ledger(
         [expense],
-        [settlement],
-        new Balance(User.Seb, User.Effro, 5m));
+        [settlement]);
         var settlementId = ledger.Settlements[0].Id;
 
         await using (var application = new WebApplicationFactory<Program>())
@@ -147,7 +145,7 @@ public sealed class PostgresLedgerRepositoryTests
         var date = new DateTime(2026, 12, 10, 8, 0, 0, DateTimeKind.Utc);
         var settlement = new Settlement(User.Seb, User.Effro, 5m, date);
         var expense = new Expense("Groceries", 10m, User.Effro, date, settlementId: settlement.Id);
-        var ledger = new Ledger([expense], [settlement], null);
+        var ledger = new Ledger([expense], [settlement]);
 
         await using var application = new WebApplicationFactory<Program>();
         await using var scope = application.Services.CreateAsyncScope();
@@ -162,14 +160,12 @@ public sealed class PostgresLedgerRepositoryTests
         {
             await using var command = connection.CreateCommand();
             command.CommandText =
-                "SELECT to_regclass('public.balance') IS NOT NULL " +
+                "SELECT to_regclass('public.balance') IS NULL " +
                 "AND to_regclass('public.expenses') IS NOT NULL " +
                 "AND to_regclass('public.settlements') IS NOT NULL " +
                 "AND to_regclass('public.debt_ledger') IS NULL " +
                 "AND to_regclass('public.debt_ledger_entry') IS NULL " +
                 "AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'expenses' AND column_name = 'SettlementId') " +
-                "AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'balance' AND column_name = 'OwedBy') " +
-                "AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'balance' AND column_name = 'OwedTo') " +
                 "AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'expenses' AND column_name IN ('EntryType', 'PaidTo')) " +
                 "AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'expenses') = 6 " +
                 "AND (SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'settlements') = 5 " +
@@ -198,7 +194,7 @@ public sealed class PostgresLedgerRepositoryTests
             new Settlement(User.Seb, User.Effro, 1m, recordedAt),
             new Settlement(User.Effro, User.Seb, 1m, recordedAt.AddHours(1))
         ];
-        var ledger = new Ledger(expenses, settlements, null);
+        var ledger = new Ledger(expenses, settlements);
 
         await using (var application = new WebApplicationFactory<Program>())
         {

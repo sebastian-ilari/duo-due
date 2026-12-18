@@ -25,32 +25,6 @@ partial class _20261217174815_InitialPostgresPersistence
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedBalance", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid");
-
-                b.Property<decimal?>("Amount")
-                    .HasPrecision(18, 2)
-                    .HasColumnType("numeric(18,2)");
-
-                b.Property<short?>("OwedBy")
-                    .HasColumnType("smallint");
-
-                b.Property<short?>("OwedTo")
-                    .HasColumnType("smallint");
-
-                b.HasKey("Id");
-
-                b.ToTable("balance", t =>
-                    {
-                        t.HasCheckConstraint("ck_balance", "(\"OwedBy\" IS NULL AND \"OwedTo\" IS NULL AND \"Amount\" IS NULL) OR (\"OwedBy\" IS NOT NULL AND \"OwedTo\" IS NOT NULL AND \"Amount\" > 0 AND \"OwedBy\" <> \"OwedTo\")");
-
-                        t.HasCheckConstraint("ck_balance_singleton", "\"Id\" = '00000000-0000-0000-0000-000000000001'");
-                    });
-            });
-
         modelBuilder.Entity("DuoDue.Infrastructure.Persistence.PersistedExpense", b =>
             {
                 b.Property<Guid>("Id")

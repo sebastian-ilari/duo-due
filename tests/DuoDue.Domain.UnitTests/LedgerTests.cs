@@ -98,20 +98,21 @@ public sealed class LedgerTests
     }
 
     [Test]
-    public void Ledger_WhenRestoredWithBalanceSnapshot_UsesSnapshotForSubsequentEntries()
+    public void Ledger_WhenRestoredFromHistory_CalculatesBalanceForSubsequentEntries()
     {
         var settlement = new Settlement(User.Seb, User.Effro, 7.25m, RecordedAt);
         Expense[] expenses =
         [
             new Expense("Groceries", 20m, User.Effro, RecordedAt, settlementId: settlement.Id)
         ];
-        var ledger = new Ledger(expenses, [settlement], new Balance(User.Seb, User.Effro, 12.75m));
+        var ledger = new Ledger(expenses, [settlement]);
 
+        AssertBalance(ledger.Balance, User.Seb, User.Effro, 2.75m);
         ledger.RecordExpense("Coffee", 2.75m, User.Seb, RecordedAt);
 
         Assert.That(ledger.Expenses.Count, Is.EqualTo(2));
         Assert.That(ledger.Settlements.Count, Is.EqualTo(1));
-        AssertBalance(ledger.Balance, User.Seb, User.Effro, 11.37m);
+        AssertBalance(ledger.Balance, User.Seb, User.Effro, 1.37m);
     }
 
     [Test]
