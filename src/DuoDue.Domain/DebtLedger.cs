@@ -71,12 +71,12 @@ public sealed class DebtLedger
         var updatedBalance = paidTo == Participant.Effro ? balance - amount : balance + amount;
 
         settlements.Add(settlement);
-        for (var index = 0; index < expenses.Count; index++)
+        foreach (var (expense, index) in expenses
+                     .Select((expense, index) => (expense, index))
+                     .Where(item => item.expense.SettlementId is null)
+                     .ToArray())
         {
-            if (expenses[index].SettlementId is null)
-            {
-                expenses[index] = expenses[index].AssociateWithSettlement(settlement.Id);
-            }
+            expenses[index] = expense.AssociateWithSettlement(settlement.Id);
         }
 
         balance = updatedBalance;
@@ -86,13 +86,15 @@ public sealed class DebtLedger
 
     public Expense? UpdateExpense(Guid id, string description, decimal amount, Participant paidBy)
     {
-        var index = expenses.FindIndex(expense => expense.Id == id && expense.SettlementId is null);
-        if (index < 0)
+        var previousExpense = expenses
+            .Where(expense => expense.Id == id && expense.SettlementId is null)
+            .FirstOrDefault();
+        if (previousExpense is null)
         {
             return null;
         }
 
-        var previousExpense = expenses[index];
+        var index = expenses.IndexOf(previousExpense);
         var updatedExpense = new Expense(description, amount, paidBy, previousExpense.RecordedAt, id);
 
         expenses[index] = updatedExpense;
@@ -103,15 +105,16 @@ public sealed class DebtLedger
 
     public bool RemoveExpense(Guid id)
     {
-        var index = expenses.FindIndex(expense => expense.Id == id && expense.SettlementId is null);
-        if (index < 0)
+        var expense = expenses
+            .Where(candidate => candidate.Id == id && candidate.SettlementId is null)
+            .FirstOrDefault();
+        if (expense is null)
         {
             return false;
         }
 
-        var expense = expenses[index];
         balance -= GetExpenseContribution(expense);
-        expenses.RemoveAt(index);
+        expenses.Remove(expense);
 
         return true;
     }
